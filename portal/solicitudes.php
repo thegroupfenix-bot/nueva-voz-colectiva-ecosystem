@@ -61,24 +61,7 @@ try {
     require $dir.'/vendor/autoload.php';
     require __DIR__.'/correo.php';
     $db=new PDO('sqlite:'.$dir.'/voluntariado.sqlite',null,null,[PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
-    $db->exec(<<<'SQL'
-PRAGMA foreign_keys=ON;
-PRAGMA busy_timeout=3000;
-CREATE TABLE IF NOT EXISTS deliveries(ref TEXT PRIMARY KEY,recipient TEXT,kind TEXT,status TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY,subject TEXT,purpose TEXT,accepted INTEGER,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS limits(id TEXT PRIMARY KEY,n INTEGER,expires INTEGER);
-CREATE TABLE IF NOT EXISTS contacts(id TEXT PRIMARY KEY,email TEXT,name TEXT,topic TEXT,message TEXT,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,notified INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,profile TEXT,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,role TEXT DEFAULT 'Voluntario',scope TEXT DEFAULT '',privacy TEXT DEFAULT 'privado');
-CREATE TABLE IF NOT EXISTS programs(id TEXT PRIMARY KEY,name TEXT);
-INSERT OR IGNORE INTO programs VALUES('nvc','Nueva Voz Colectiva'),('42','Somos 42, Un Solo Corazón');
-CREATE TABLE IF NOT EXISTS memberships(user TEXT REFERENCES users ON DELETE CASCADE,brand TEXT REFERENCES programs,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(user,brand));
-CREATE TABLE IF NOT EXISTS activities(id INTEGER PRIMARY KEY,brand TEXT REFERENCES programs,title TEXT,day TEXT,scope TEXT,kind TEXT);
-CREATE TABLE IF NOT EXISTS attendance(activity INTEGER REFERENCES activities,user TEXT REFERENCES users ON DELETE CASCADE,hours INTEGER,certificate TEXT UNIQUE,PRIMARY KEY(activity,user));
-CREATE TABLE IF NOT EXISTS rules(id INTEGER PRIMARY KEY,brand TEXT REFERENCES programs,title TEXT,metric TEXT,minimum INTEGER,kind TEXT);
-CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY,user TEXT REFERENCES users ON DELETE CASCADE,kind TEXT,detail TEXT,status TEXT DEFAULT 'Pendiente',created TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE TABLE IF NOT EXISTS audit(actor TEXT,action TEXT,target TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
-
-SQL);
+    require __DIR__.'/esquema.php';
     if ($action==='estado') respond(['version'=>$version]);
     limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';

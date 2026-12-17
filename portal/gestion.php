@@ -3,6 +3,8 @@ if (!isset($role) || $role!=='Superadministrador' || !$member) failAccess();
 function failAccess(): never {http_response_code(403);exit;}
 if ($action==='gestion') {
     respond([
+        'tasks'=>queryDb('SELECT task,enabled FROM tasks WHERE brand=?',[$brand])->fetchAll(PDO::FETCH_KEY_PAIR),
+        'queue'=>queryDb('SELECT state,count(*) FROM outbox WHERE brand=? GROUP BY state',[$brand])->fetchAll(PDO::FETCH_KEY_PAIR),
         'roles'=>queryDb('SELECT u.id,u.role,u.scope FROM users u JOIN memberships m ON m.user=u.id WHERE m.brand=?',[$brand])->fetchAll(),
         'requests'=>queryDb('SELECT id,kind,detail,status,created FROM requests ORDER BY id DESC LIMIT 100')->fetchAll(),
         'audit'=>queryDb('SELECT * FROM audit ORDER BY rowid DESC LIMIT 100')->fetchAll(),
@@ -12,7 +14,12 @@ if ($action==='gestion') {
 }
 $db->beginTransaction();
 $target=field('id');
-if ($action==='asignar') {
+if ($action==='automatizar') {
+    $task=choice('id',['recordatorios','certificados','reconocimientos']);
+    $enable=choice('estado',['activar','pausar'])==='activar'?1:0;
+    $st=queryDb('INSERT INTO tasks VALUES(?,?,?) ON CONFLICT(brand,task) DO UPDATE SET enabled=excluded.enabled',[$brand,$task,$enable]);
+    $target=$brand.'/'.$task.'/'.$enable;
+} elseif ($action==='asignar') {
     $newRole=choice('rol',['Voluntario','Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades','Administrador institucional']);
     $levels=['Coordinador departamental'=>2,'Coordinador municipal'=>3,'Coordinador comunitario'=>4];
     $assigned=field('zona',500,true);

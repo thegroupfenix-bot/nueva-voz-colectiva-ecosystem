@@ -68,7 +68,7 @@ if ($action==='panel') {
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
 if (!$member) fail('Autoriza este programa.',403);
-if (in_array($action,['gestion','asignar','tramitar','rebote'],true)) {
+if (in_array($action,['automatizar','gestion','asignar','tramitar','rebote'],true)) {
     if ($role!=='Superadministrador') fail('Sin permiso.',403);
     require __DIR__.'/gestion.php';
 }

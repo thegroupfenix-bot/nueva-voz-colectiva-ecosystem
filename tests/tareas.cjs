@@ -1,0 +1,26 @@
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),assert=require('node:assert/strict');
+const {DatabaseSync}=require('node:sqlite'),{execFileSync}=require('node:child_process');
+const base=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-cron-'));
+const dir=path.join(base,'private'),web=path.join(base,'public_html');
+fs.mkdirSync(dir,{mode:0o700});fs.mkdirSync(web);fs.mkdirSync(path.join(dir,'vendor'));
+fs.writeFileSync(path.join(dir,'vendor','autoload.php'),'<?php');
+fs.copyFileSync('portal/esquema.php',path.join(web,'esquema.php'));
+fs.copyFileSync('ops/tareas.php',path.join(dir,'tareas.php'));
+fs.writeFileSync(path.join(web,'correo.php'),"<?php function sendMessage($to,$body,$kind,$brand){return $kind!=='medalla';}");
+const php=process.env.PHP_BIN;
+const run=(arg='--run')=>execFileSync(php,['-n','-d','extension_dir='+path.join(path.dirname(php),'ext'),'-d','extension=pdo_sqlite',path.join(dir,'tareas.php'),arg]);
+run('--migrate');run('--migrate');
+const db=new DatabaseSync(path.join(dir,'voluntariado.sqlite'));
+db.exec("INSERT INTO users(id,email,privacy) VALUES('u','test@example.invalid','avisos de jornadas');INSERT INTO memberships(user,brand) VALUES('u','nvc');INSERT INTO activities VALUES(1,'nvc','Formación','2000-01-01','','Formación'),(2,'nvc','Encuentro',date('now','-5 hours','+1 day'),'','Actividad');INSERT INTO attendance VALUES(1,'u',3,NULL),(2,'u',NULL,NULL);INSERT INTO rules VALUES(1,'nvc','Meta','Horas',3,'Medalla')");
+const val=sql=>Object.values(db.prepare(sql).get())[0];
+run();assert.equal(val('SELECT count(*) FROM outbox'),0);
+db.exec("INSERT INTO tasks VALUES('nvc','certificados',1),('nvc','recordatorios',1),('nvc','reconocimientos',1)");
+run();run();
+assert.equal(val('SELECT count(certificate) FROM attendance'),1);
+assert.equal(val('SELECT count(*) FROM milestones'),1);
+assert.equal(val("SELECT count(*) FROM outbox WHERE state='accepted'"),2);
+assert.equal(val("SELECT attempts FROM outbox WHERE kind='medalla'"),1);
+for(let i=0;i<2;i++){db.exec('UPDATE outbox SET due=0');run();}
+assert.equal(val("SELECT count(*) FROM outbox WHERE state='failed' AND attempts=3"),1);
+assert.equal(val('SELECT count(*) FROM outbox'),3);
+db.close();console.log('PASS migración repetible, pausa inicial, certificado, recordatorio, meta, deduplicación y reintentos limitados');
