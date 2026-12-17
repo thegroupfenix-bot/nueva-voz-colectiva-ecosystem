@@ -1,5 +1,5 @@
 // node tests/portal.cjs with PHP_BIN and Playwright available.
-const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), net=require('node:net');
+const fs=require('node:fs'), path=require('node:path'), os=require('node:os'), net=require('node:tls');
 const {spawn}=require('node:child_process'), assert=require('node:assert/strict');
 const {DatabaseSync}=require('node:sqlite'), {chromium}=require('playwright');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-')), root=path.join(tmp,'web');
@@ -7,7 +7,9 @@ fs.cpSync('portal',root,{recursive:true});
 const policy='SYNTHETIC ONLY';
 fs.writeFileSync(path.join(root,'politica-datos.html'),policy);
 const mail=[];
-const smtp=net.createServer(s=>{
+const key=path.join(tmp,'key.pem'),cert=path.join(tmp,'cert.pem');
+require('node:child_process').execFileSync('C:/Program Files/Git/usr/bin/openssl.exe',['req','-x509','-newkey','rsa:2048','-nodes','-keyout',key,'-out',cert,'-days','1','-subj','/CN=127.0.0.1','-addext','subjectAltName=IP:127.0.0.1'],{stdio:'ignore'});
+const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)},s=>{
   s.write('220 localhost\r\n');
   let buf='',body=null;
   s.on('data',chunk=>{
@@ -16,6 +18,10 @@ const smtp=net.createServer(s=>{
       let line=buf.slice(0,buf.indexOf('\n')).trim(); buf=buf.slice(buf.indexOf('\n')+1);
       if(body!==null && line!=='.'){body+=line+'\n';continue;}
       if(line==='.'){mail.push(body);body=null;}
+      if(line.startsWith('EHLO')){s.write('250-localhost\r\n250 AUTH LOGIN\r\n');continue;}
+      if(line==='AUTH LOGIN'){s.write('334 VXNlcm5hbWU6\r\n');continue;}
+      if(line===Buffer.from('noreply@corporacionnuevavozcolectiva.org').toString('base64')){s.write('334 UGFzc3dvcmQ6\r\n');continue;}
+      if(line===Buffer.from('synthetic').toString('base64')){s.write('235 OK\r\n');continue;}
       if(line==='DATA'){body='';s.write('354 Continue\r\n');}
       else if(line==='QUIT')s.end('221 Bye\r\n');
       else s.write('250 OK\r\n');
@@ -28,7 +34,13 @@ const smtp=net.createServer(s=>{
  await new Promise(r=>smtp.listen(0,'127.0.0.1',r));
  const bin=process.env.PHP_BIN;
  const port=18967,url='http://localhost:'+port+'/';
- php=spawn(bin,['-n','-d','extension_dir='+path.join(path.dirname(bin),'ext'),'-d','extension=pdo_sqlite','-d','SMTP=127.0.0.1','-d','smtp_port='+smtp.address().port,'-S','127.0.0.1:'+port,'-t',root],{env:{...process.env,NVC_PRIVATE:tmp,NVC_FROM:'test@example.invalid',NVC_TO:'inbox@example.invalid',NVC_POLICY_SHA256:require('crypto').createHash('sha256').update(policy).digest('hex')}});
+ fs.cpSync(path.join(path.dirname(bin),'vendor'),path.join(tmp,'vendor'),{recursive:true});
+ fs.writeFileSync(path.join(tmp,'smtp.secret'),'synthetic');
+ const mailer=path.join(root,'correo.php');
+ const source=fs.readFileSync(mailer,'utf8').replace('smtp.hostinger.com','127.0.0.1').replace('Port=465','Port='+smtp.address().port);
+ assert(!source.includes('smtp.hostinger.com') && source.includes('127.0.0.1'));
+ fs.writeFileSync(mailer,source);
+ php=spawn(bin,['-n','-d','extension_dir='+path.join(path.dirname(bin),'ext'),'-d','extension=pdo_sqlite','-d','extension=openssl','-d','openssl.cafile='+cert,'-S','127.0.0.1:'+port,'-t',root],{env:{...process.env,NVC_PRIVATE:tmp,NVC_FROM:'test@example.invalid',NVC_TO:'inbox@example.invalid',NVC_POLICY_SHA256:require('crypto').createHash('sha256').update(policy).digest('hex')}});
  php.stderr.on('data',d=>{if(/error|warning/i.test(d))console.log(String(d).slice(0,300))});
  browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -67,13 +79,13 @@ const smtp=net.createServer(s=>{
   assert(!result.error,result.error);return result;
  };
  await fill({nombre:'Prueba',correo:'one@example.invalid',mensaje:'Consulta sintética'});
- await page.check('#consentimiento');
+ await page.check('#adulto');await page.check('#consentimiento');
  assert((await submit()).notified);
  const login=async email=>{
   await page.goto(url+'participa.html');
-  await fill({correo:email});await page.check('#consentimiento');
+  await fill({correo:email});await page.check('#adulto');await page.check('#consentimiento');
   assert((await submit()).sent);
-  await fill({codigo:mail.at(-1).match(/\d{8}/)[0]});
+  await fill({codigo:mail.at(-1).match(/personal: (\d{8})/)[1]});
   return (await submit()).exists;
  };
  async function register(email,foreign){
@@ -85,13 +97,13 @@ const smtp=net.createServer(s=>{
   if(foreign){await page.selectOption('#departamento','Exterior');await fill({pais:'País de prueba',ciudad:'Ciudad ficticia'});}
   else await page.selectOption('#municipio','76834');
   await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',localidad:'Ejemplo',intereses:'Educación',disponibilidad:'Tardes'});
-  await page.check('#consentimiento');
+  await page.check('#adulto');await page.check('#consentimiento');
   const result=await submit();assert(result.received);
   return result.received;
  }
  const one=await register('one@example.invalid',false);
  db=new DatabaseSync(path.join(tmp,'voluntariado.sqlite'));
- db.prepare("UPDATE users SET role='Administrador institucional' WHERE id=?").run(one);
+ db.prepare("UPDATE users SET role='Superadministrador' WHERE id=?").run(one);
  async function call(accion,data={},expected=200){
    const response=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},form:{programa:'nvc',accion,...data}});
    const result=await response.json();assert.equal(response.status(),expected,JSON.stringify(result));return result;
@@ -101,32 +113,54 @@ const smtp=net.createServer(s=>{
  await join();
  const fecha=new Date(Date.now()-18000000).toISOString().slice(0,10);
  await call('crear',{titulo:'Prueba',fecha,zona:'',categoria:'Formación'});
+ await call('proponer',{tipo:'Encuesta',titulo:'Consulta',detalle:'Prueba',inicio:fecha,fin:fecha,zona:'',preguntas:'Prioridad|Agua|Salud'});
+ await call('proponer',{tipo:'Reto',titulo:'Misión',detalle:'Prueba',inicio:fecha,fin:fecha,zona:'',actividad:'1',meta:'10',categoria:'Colectivo'});
  await call('regla',{titulo:'Prueba',minimo:'1',clase:'Medalla',metrica:'Horas'});
  await call('salir');
  await call('panel',{},401);
  const two=await register('two@example.invalid',true);
  await join();
+ await call('gestion',{},403);
  await call('crear',{},403);
+ const items=(await call('comunidad')).items;
+ assert.equal(items.length,2);
+ const response={id:'1',version,acepto:'si',q0:'1'};
+ await call('responder',{...response,q0:'9'},422);
+ await call('responder',response);
+ await call('responder',response,409);
+ await call('moderar',{id:'1',estado:'retirado'},403);
+ await call('proponer',{tipo:'Propuesta',titulo:'Ejemplo',detalle:'Prueba'});
+ assert.equal((await call('comunidad')).items.length,2);
+ assert.equal(db.prepare('SELECT n FROM totals').get().n,1);
  await call('inscribir',{actividad:'1'});
  await call('inscribir',{actividad:'1'},409);
  assert.equal((await call('panel',{programa:'42'})).events.length,0);
  await call('salir');
  assert(await login('one@example.invalid'));
+ assert.equal((await call('gestion')).roles.length,2);
+ await call('asignar',{id:two,rol:'Coordinador municipal',zona:'Colombia/76/76834'});
  const ref={actividad:'1',voluntario:two,horas:'2'};
  await call('validar',ref);await call('certificar',ref);
  assert.equal((await call('panel')).events[0].certificate,null);
  await call('salir');
  assert(await login('two@example.invalid'));
+ await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76001',categoria:'Formación'},422);
+ await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76834',categoria:'Formación'});
+ await page.waitForSelector('#aporte');
  const p=await call('panel');
  assert(p.events[0].certificate && p.awards.length===1 && p.id===two);
+ await call('preferencia',{version,finalidad:'encuestas',acepto:'si'});
+ assert.equal((await call('panel')).preferences.encuestas,1);
+ await call('preferencia',{version,finalidad:'encuestas',acepto:'no'});
+ assert.equal((await call('panel')).preferences.encuestas,0);
  await call('solicitud',{tipo:'Consulta',detalle:'Ejemplo'},201);
  await call('contacto',{website:'spam'},403);
  await call('contacto',{correo:'bad'},422);
  await call('contacto',{correo:'one@example.invalid',version,consentimiento:'no'},422);
  assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,2);
  assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n,1);
- await call('codigo',{correo:'two@example.invalid',version,consentimiento:'si'});
- await call('codigo',{correo:'two@example.invalid',version,consentimiento:'si'},429);
+ await call('codigo',{correo:'two@example.invalid',version,adulto:'si',consentimiento:'si'});
+ await call('codigo',{correo:'two@example.invalid',version,adulto:'si',consentimiento:'si'},429);
  await call('verificar',{correo:'two@example.invalid',codigo:'wrong'},422);
  await page.setViewportSize({width:1440,height:900});
  await page.goto(url+'participa.html');

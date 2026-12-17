@@ -69,6 +69,7 @@
     step = null;
   }
   function consent() {
+    input('adulto','Confirmo que soy mayor de edad','checkbox');
     const check = input('consentimiento',contact ?
       'Autorizo a Nueva Voz Colectiva a tratar mis datos para responder esta solicitud.' :
       'Autorizo a Nueva Voz Colectiva a verificar mi correo y gestionar mi cuenta y participación.', 'checkbox');
@@ -198,7 +199,12 @@
         full('p',a.day+' · '+a.kind+' · '+a.title+(a.joined?' · Inscripción registrada':'')+(a.hours?' · '+a.hours+' h':''));
         if (!a.joined && a.day>=new Date(Date.now()-18000000).toISOString().slice(0,10))
           button('Inscribirme en '+a.title,()=>act('inscribir',{actividad:a.id}));
-        if (a.certificate) full('p','Certificado de participación · '+p.profile.nombre+' '+p.profile.apellidos+' · '+a.title+' · '+a.hours+' h · '+a.certificate);
+        if (a.certificate) {
+          const proof=full('p','Certificado de participación · '+p.profile.nombre+' '+p.profile.apellidos+' · '+a.title+' · '+a.hours+' h · '+a.certificate);
+          const link=full('a','Descargar certificado');
+          link.download='certificado-'+a.certificate+'.txt';
+          link.href='data:text/plain;charset=utf-8,'+encodeURIComponent(brands[program]+'\n'+proof.textContent+'\n'+a.day);
+        }
       }
       share('Oportunidades de voluntariado en '+brands[program]);
       for (const award of p.awards) share(award.kind+': '+award.title);
@@ -226,8 +232,37 @@
           }
         }
       }
+      if (p.role==='Superadministrador') {
+        const overview=await api('gestion');
+        full('h4','Administración central · permisos comunes a ambos programas');
+        const person=input('persona','Cuenta','select');
+        for(const row of overview.roles) person.add(new Option(row.id+' · '+row.role,row.id));
+        const role=input('permiso','Rol','select',['Voluntario','Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades','Administrador institucional']);
+        const area=input('ambito','Ámbito del rol','text',[],false);
+        button('Asignar rol',()=>act('asignar',{id:person.value,rol:role.value,zona:area.value}));
+        for(const r of overview.requests){
+          full('p',r.kind+' #'+r.id+' · '+r.detail+' · '+r.status);
+          if(r.status!=='Atendida') button('Actualizar trámite #'+r.id,()=>act('tramitar',{id:r.id,estado:r.status==='Pendiente'?'En trámite':'Atendida'}));
+        }
+        for(const section of ['audit','mail','consent']){
+          const details=full('details');
+          el('summary',({audit:'Auditoría',mail:'Correo',consent:'Decisiones de consentimiento'})[section],details);
+          for(const row of overview[section]) el('p',Object.values(row).join(' · '),details);
+        }
+        const ref=input('rebote','Referencia de devolución confirmada','text',[],false);
+        button('Registrar rebote',()=>act('rebote',{id:ref.value}));
+      }
+      const {items}=await api('comunidad');
+      window.renderCommunity({items,full,button,input,el,act,p,version});
     }
     full('h4','Privacidad y solicitudes');
+    const policyLink = full('a','Política de tratamiento de datos');
+    policyLink.href='politica-datos.html';
+    policyLink.target='_blank';
+    for(const [purpose,label] of Object.entries({promociones:'Comunicaciones promocionales',encuestas:'Invitaciones a encuestas'})){
+      const enabled = p.preferences[purpose]===1;
+      button((enabled?'Revocar permiso para ':'Autorizar ')+label,()=>act('preferencia',{finalidad:purpose,acepto:enabled?'no':'si'}));
+    }
     button(p.privacy==='privado'?'Aceptar avisos de jornadas':'Desactivar avisos',()=>act('privacidad',{visibilidad:p.privacy==='privado'?'avisos de jornadas':'privado'}));
     const type=input('tipo','Solicitud','select',['Rectificación','Supresión','Consulta','Revocación']);
     const detail=input('detalle','Detalle','textarea');

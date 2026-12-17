@@ -14,6 +14,13 @@ if ($action==='solicitud') {
     queryDb('INSERT INTO requests(user,kind,detail) VALUES(?,?,?)',[$id,choice('tipo',['Rectificación','Supresión','Consulta','Revocación']),field('detalle',1000)]);
     respond(['received'=>$db->lastInsertId()],201);
 }
+if ($action==='preferencia') {
+    if (field('version')!==$version) fail('Revisa la política vigente.');
+    $purpose=choice('finalidad',['promociones','encuestas']);
+    $value=choice('acepto',['si','no'])==='si'?1:0;
+    queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,$purpose,$value,$version]);
+    respond(['ok'=>true]);
+}
 if ($action==='privacidad') {
     queryDb('UPDATE users SET privacy=? WHERE id=?',[choice('visibilidad',['privado','avisos de jornadas']),$id]);
     respond(['ok'=>true]);
@@ -39,7 +46,7 @@ if ($action==='panel') {
         foreach ($events as $event) if ($event['hours']!==null) {
             $metrics['Horas']+=$event['hours'];
             $metrics['Jornadas']++;
-            $metrics[$event['kind']]++;
+            if (isset($metrics[$event['kind']])) $metrics[$event['kind']]++;
         }
         foreach (queryDb('SELECT * FROM rules WHERE brand=?',[$brand]) as $rule)
             if ($metrics[$rule['metric']]>=$rule['minimum']) $awards[]=$rule;
@@ -51,11 +58,17 @@ if ($action==='panel') {
             $admin[]=$a;
         }
     }
-    respond(['id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
+    $prefs=queryDb('SELECT purpose,accepted FROM decisions WHERE subject=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
+    respond(['preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
         'events'=>$events,'awards'=>$awards,'admin'=>$admin,'manage'=>$manage,'global'=>$global,'scope'=>$scope,
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
 if (!$member) fail('Autoriza este programa.',403);
+if (in_array($action,['gestion','asignar','tramitar','rebote'],true)) {
+    if ($role!=='Superadministrador') fail('Sin permiso.',403);
+    require __DIR__.'/gestion.php';
+}
+if (in_array($action,['comunidad','proponer','moderar','responder'],true)) require __DIR__.'/participacion.php';
 $db->beginTransaction();
 if ($action==='inscribir') {
     $target=field('actividad');
@@ -92,4 +105,6 @@ if ($action==='inscribir') {
     queryDb('INSERT INTO audit(actor,action,target) VALUES(?,?,?)',[$id,$action,$brand.'/'.$target]);
 }
 $db->commit();
+if ($action==='inscribir') sendMessage($owner,"Inscripción confirmada: ".$event['title']." · ".$event['day'],'inscribir');
+if ($action==='certificar') sendMessage(queryDb('SELECT email FROM users WHERE id=?',[$uid])->fetchColumn(),'Consulta tu certificado en el panel.','certificar');
 respond(['ok'=>true]);

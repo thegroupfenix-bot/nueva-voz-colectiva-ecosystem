@@ -23,7 +23,7 @@ function queryDb(string $sql,array $values=[]): PDOStatement {
 }
 function field(string $key,int $max=100,bool $optional=false): string {
     $v=$_POST[$key]??'';
-    if (!is_string($v) || ($key!=='mensaje' && $key!=='detalle' && preg_match('/[\r\n]/',$v)) || strlen($v)>$max*4 || !preg_match('/^.{0,'.$max.'}$/usD',$v)
+    if (!is_string($v) || ($key!=='mensaje' && $key!=='detalle' && $key!=='preguntas' && preg_match('/[\r\n]/',$v)) || strlen($v)>$max*4 || !preg_match('/^.{0,'.$max.'}$/usD',$v)
         || (!$optional && trim($v)==='') || preg_match('/[\x00-\x08\x0b-\x1f]/',str_replace("\r\n","\n",$v))) fail("Revisa el campo $key.");
     return trim($v);
 }
@@ -39,10 +39,6 @@ function limitRequests(string $value,int $max): void {
     if (queryDb('SELECT n FROM limits WHERE id=?',[$key])->fetchColumn()>$max)
         fail('Demasiados intentos. Espera 15 minutos.',429);
 }
-function sendMessage(string $to,string $body): bool {
-    if (!function_exists('mail')) return false;
-    return mail($to,'Nueva Voz Colectiva',$body,['From'=>getenv('NVC_FROM'),'Content-Type'=>'text/plain; charset=UTF-8']);
-}
 try {
     if ($_SERVER['REQUEST_METHOD']!=='POST') fail('Usa POST.',405);
     if (($_SERVER['HTTP_X_NVC']??'')!=='1' || ($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin'
@@ -52,17 +48,20 @@ try {
     $policy=__DIR__.'/politica-datos.html';
     $to=getenv('NVC_TO');
     if (!$dir || !$root || str_starts_with(strtolower($dir),strtolower($root)) ||
-        !filter_var($to,FILTER_VALIDATE_EMAIL) || !filter_var(getenv('NVC_FROM'),FILTER_VALIDATE_EMAIL)
+        !filter_var($to,FILTER_VALIDATE_EMAIL) || !is_readable($dir.'/vendor/autoload.php') || !is_readable($dir.'/smtp.secret') || !trim(file_get_contents($dir.'/smtp.secret'))
         || !is_file($policy) || !filesize($policy) || !hash_equals(hash_file('sha256',$policy),getenv('NVC_POLICY_SHA256')?:''))
         fail('Servicio pendiente de habilitación. No se ha enviado la solicitud.',503);
     $version=getenv('NVC_POLICY_SHA256');
     $action=field('accion');
 
-    if (!function_exists('mail')) fail('Servicio de correo no disponible.',503);
+    require $dir.'/vendor/autoload.php';
+    require __DIR__.'/correo.php';
     $db=new PDO('sqlite:'.$dir.'/voluntariado.sqlite',null,null,[PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     $db->exec(<<<'SQL'
 PRAGMA foreign_keys=ON;
 PRAGMA busy_timeout=3000;
+CREATE TABLE IF NOT EXISTS deliveries(ref TEXT PRIMARY KEY,recipient TEXT,kind TEXT,status TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS decisions(id INTEGER PRIMARY KEY,subject TEXT,purpose TEXT,accepted INTEGER,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS limits(id TEXT PRIMARY KEY,n INTEGER,expires INTEGER);
 CREATE TABLE IF NOT EXISTS contacts(id TEXT PRIMARY KEY,email TEXT,name TEXT,topic TEXT,message TEXT,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,notified INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE,profile TEXT,policy TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP,role TEXT DEFAULT 'Voluntario',scope TEXT DEFAULT '',privacy TEXT DEFAULT 'privado');
@@ -86,12 +85,16 @@ SQL);
         $email=strtolower(field('correo',254));
         if (!filter_var($email,FILTER_VALIDATE_EMAIL)) fail('Correo inválido.');
         if ($action!=='verificar' && (field('consentimiento')!=='si' || field('version')!==$version)) fail('Revisa y acepta la política vigente.');
+        if ($action!=='verificar') {
+            if (field('adulto')!=='si') fail('Registro limitado a adultos.');
+            queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[hash('sha256',$email),$action,$version]);
+        }
         if ($action==='codigo') {
             if (!empty($_SESSION['email']) && $_SESSION['email']!==$email) $_SESSION=[];
             limitRequests('mail:'.$email,3);
             $code=(string)random_int(10000000,99999999);
             unset($_SESSION['challenge']);
-            if (!sendMessage($email,"Código de acceso personal: $code. Vence en 10 minutos. No lo compartas. Si no lo solicitaste, ignora este mensaje.")) fail('No se pudo enviar el código.',503);
+            if (!sendMessage($email,"Código de acceso personal: $code. Vence en 10 minutos. No lo compartas. Si no lo solicitaste, ignora este mensaje.","codigo")) fail('No se pudo enviar el código.',503);
             $_SESSION['challenge']=[$email,password_hash($code,PASSWORD_DEFAULT),time()+600,0];
             respond(['sent'=>true]);
         }
@@ -110,7 +113,7 @@ SQL);
             $topic=choice('asunto',['Consulta general','Prensa','Cooperación','Programas']);
             $id=bin2hex(random_bytes(10));
             queryDb('INSERT INTO contacts(id,email,name,topic,message,policy) VALUES(?,?,?,?,?,?)',[$id,$email,$name,$topic,$message,$version]);
-            $sent=sendMessage($to,"Consulta $id: $topic\n$name <$email>\n$message");
+            $sent=sendMessage($to,"Consulta $id: $topic\n$name <$email>\n$message","contacto");
             queryDb('UPDATE contacts SET notified=? WHERE id=?',[(int)$sent,$id]);
             respond(['received'=>$id,'notified'=>$sent],201);
         }
@@ -130,7 +133,8 @@ SQL);
         $id=strtoupper(bin2hex(random_bytes(8)));
         if (!queryDb('INSERT INTO users(id,email,profile,policy) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',[$id,$email,json_encode($data),$version])->rowCount())
             fail('Ya existe una cuenta. Entra con tu correo.',409);
-        $sent=sendMessage($to,"Nueva vinculación registrada: $id");
+        $sent=sendMessage('voluntarios@'.DOMAIN,"Nueva vinculación registrada: $id");
+        sendMessage($email,"Tu registro se ha confirmado. Tu código de voluntariado es $id.",'alta');
         respond(['received'=>$id,'notified'=>$sent],201);
     }
     $user=queryDb('SELECT * FROM users WHERE email=?',[$owner])->fetch();
