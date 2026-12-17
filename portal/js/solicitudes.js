@@ -1,5 +1,7 @@
 (() => {
   const form = document.querySelector('#solicitudes');
+  // Enable only in the release that includes the verified receiver and policy.
+  if (form.hidden) return;
   const contact = form.dataset.kind === 'contacto';
   const status = form.querySelector('[role=status]');
   status.style.gridColumn = '1/-1';
