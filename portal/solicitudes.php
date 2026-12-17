@@ -46,7 +46,7 @@ try {
     $dir=realpath(getenv('NVC_PRIVATE')?:'/nonexistent-nvc');
     $root=realpath($_SERVER['DOCUMENT_ROOT']);
     $policy=__DIR__.'/politica-datos.html';
-    $to=getenv('NVC_TO');
+    $to=getenv('NVC_TO') ?: 'info@corporacionnuevavozcolectiva.org';
     if (!$dir || !$root || str_starts_with(strtolower($dir),strtolower($root)) ||
         !filter_var($to,FILTER_VALIDATE_EMAIL) || !is_readable($dir.'/vendor/autoload.php') || !is_readable($dir.'/smtp.secret') || !trim(file_get_contents($dir.'/smtp.secret'))
         || !is_file($policy) || !filesize($policy) || !hash_equals(hash_file('sha256',$policy),getenv('NVC_POLICY_SHA256')?:''))
@@ -120,19 +120,32 @@ SQL);
     }
     if (($_SESSION['until']??0)<time()) fail('Verifica tu correo para continuar.',401);
     $owner=$_SESSION['email'];
+    if ($action==='territorios' || $action==='alta') {
+        $territories=json_decode(file_get_contents(__DIR__.'/divipola.json'),true,512,JSON_THROW_ON_ERROR);
+        if (count($territories)!==33 || count($territories['76']['municipios'])!==42) fail('Catálogo incompleto.',503);
+        if ($action==='territorios') respond(['catalog'=>$territories]);
+    }
     if ($action==='alta') {
         if ($owner!==$email) fail('Verifica el correo indicado.',403);
         $data=['nombre'=>$name,'mensaje'=>$message];
-        foreach (['apellidos','telefono','pais','departamento','municipio','localidad','intereses','disponibilidad'] as $k) $data[$k]=field($k,120);
+        foreach (['apellidos','telefono','pais','departamento','municipio','intereses','disponibilidad'] as $k) $data[$k]=field($k,120);
+        foreach (['barrio','corregimiento','vereda','region','whatsapp'] as $k) $data[$k]=field($k,120,true);
+        $data['localidad']=$data['vereda'] ?: ($data['corregimiento'] ?: $data['barrio']);
+        if ($data['localidad']==='') fail('Indica barrio, corregimiento o vereda.');
+        if ($data['whatsapp']!=='' && !preg_match('/^\+?[0-9]{7,15}$/D',$data['whatsapp'])) fail('Revisa WhatsApp.');
         if (!preg_match('/^\+?[0-9]{7,15}$/D',$data['telefono'])) fail('Revisa el teléfono.');
         $data['zona']=choice('zona',['Urbana','Rural']);
         $data['forma']=choice('forma',['Voluntariado','Liderazgo','Alianza institucional']);
-        $territories=json_decode(file_get_contents(__DIR__.'/divipola.json'),true,512,JSON_THROW_ON_ERROR);
         $dep=$data['departamento'];
         if (strtolower($data['pais'])==='colombia' ? !isset($territories[$dep]['municipios'][$data['municipio']]) : $dep!=='Exterior') fail('Revisa el territorio.');
+        $optIn=field('comunicaciones',2,true);
+        if (!in_array($optIn,['','si'],true)) fail('Revisa las preferencias.');
+        $db->beginTransaction();
         $id=strtoupper(bin2hex(random_bytes(8)));
         if (!queryDb('INSERT INTO users(id,email,profile,policy) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',[$id,$email,json_encode($data),$version])->rowCount())
             fail('Ya existe una cuenta. Entra con tu correo.',409);
+        queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,'promociones',(int)($optIn==='si'),$version]);
+        $db->commit();
         $sent=sendMessage('voluntarios@'.DOMAIN,"Nueva vinculación registrada: $id");
         sendMessage($email,"Tu registro se ha confirmado. Tu código de voluntariado es $id.",'alta');
         respond(['received'=>$id,'notified'=>$sent],201);

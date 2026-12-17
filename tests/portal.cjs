@@ -89,16 +89,43 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   return (await submit()).exists;
  };
  async function register(email,foreign){
+  if(foreign) {
+    await page.setViewportSize({width:1440,height:900});
+    await page.route('**/divipola.json',r=>r.abort(),{times:1});
+  }
   assert.equal(await login(email),false);
   await page.waitForSelector('#departamento');
-  assert.equal(await page.locator('#departamento option').count(),35);
+  assert.equal(await page.locator('#departamento option').count(),34);
+  await page.selectOption('#departamento','11');
+  assert.equal(await page.inputValue('#municipio'),'11001');
+  await page.selectOption('#departamento','05');
+  assert.equal(await page.inputValue('#municipio'),'');
   await page.selectOption('#departamento','76');
   assert.equal(await page.locator('#municipio option').count(),43);
-  if(foreign){await page.selectOption('#departamento','Exterior');await fill({pais:'País de prueba',ciudad:'Ciudad ficticia'});}
+  if(foreign){await page.selectOption('#residencia','Exterior');await fill({pais:'País de prueba',ciudad:'Ciudad ficticia'});}
   else await page.selectOption('#municipio','76834');
-  await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',localidad:'Ejemplo',intereses:'Educación',disponibilidad:'Tardes'});
+  await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',barrio:'Ejemplo',whatsapp:'+00000000001',vereda:'Ejemplo rural',corregimiento:'Centro',mensaje:'Prueba',intereses:'Educación',disponibilidad:'Tardes'});
   await page.check('#adulto');await page.check('#consentimiento');
-  const result=await submit();assert(result.received);
+  assert.equal(await page.isChecked('#comunicaciones'),false);
+  if(foreign) await page.check('#comunicaciones');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.route('**/solicitudes.php',r=>r.abort(),{times:1});
+  await page.click('button[type=submit]');
+  await page.getByText(/Sin confirmación del servidor/).waitFor();
+  assert.equal(await page.inputValue('#barrio'),'Ejemplo');
+  if(!foreign){
+    await page.context().clearCookies();
+    await page.click('button[type=submit]');
+    await page.getByText('Recibir otro código sin borrar los datos').click();
+    await page.waitForSelector('#codigo');
+    await fill({codigo:mail.at(-1).match(/personal: (\d{8})/)[1]});
+    assert.equal(await page.inputValue('#municipio'),'76834');
+  }
+  const registered=page.waitForResponse(r=>r.url().endsWith('solicitudes.php') && r.request().postData().includes('accion=alta'));
+  await page.click('button[type=submit]');
+  const result=await (await registered).json();assert(result.received,result.error);
+  await page.getByText('Mi cuenta',{exact:true}).click();
+  await page.getByText(/Carné digital/).waitFor();
   return result.received;
  }
  const one=await register('one@example.invalid',false);
@@ -147,6 +174,14 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76001',categoria:'Formación'},422);
  await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76834',categoria:'Formación'});
  await page.waitForSelector('#aporte');
+ await page.selectOption('#tipoAgenda','Certificados');
+ const certificate=page.getByText('Descargar certificado');
+ assert(await certificate.isVisible());
+ await page.fill('#diaAgenda','2000-01-01');
+ assert(!await certificate.isVisible());
+ await page.fill('#diaAgenda',fecha);
+ await page.locator('#tipoAgenda').selectOption({index:1});
+ assert(await certificate.isVisible());
  const p=await call('panel');
  assert(p.events[0].certificate && p.awards.length===1 && p.id===two);
  await call('preferencia',{version,finalidad:'encuestas',acepto:'si'});
@@ -154,9 +189,13 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await call('preferencia',{version,finalidad:'encuestas',acepto:'no'});
  assert.equal((await call('panel')).preferences.encuestas,0);
  await call('solicitud',{tipo:'Consulta',detalle:'Ejemplo'},201);
+ // Start an independent IP window for abuse tests after the multi-user suite.
+ db.prepare('DELETE FROM limits WHERE id=?').run(require('crypto').createHash('sha256').update('ip:127.0.0.1').digest('hex'));
  await call('contacto',{website:'spam'},403);
  await call('contacto',{correo:'bad'},422);
  await call('contacto',{correo:'one@example.invalid',version,consentimiento:'no'},422);
+ assert.equal(db.prepare("SELECT accepted FROM decisions WHERE subject=? AND purpose='promociones'").get(two).accepted,1);
+ assert.equal(db.prepare("SELECT accepted FROM decisions WHERE subject=? AND purpose='promociones'").get(one).accepted,0);
  assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,2);
  assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n,1);
  await call('codigo',{correo:'two@example.invalid',version,adulto:'si',consentimiento:'si'});
@@ -168,6 +207,16 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  fs.writeFileSync(path.join(root,'politica-datos.html'),'unapproved');
  await call('estado',{},503);
+ const cacheState=await page.evaluate(async()=>{
+   await navigator.serviceWorker.ready;
+   const names=await caches.keys();
+   const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
+   return {names,urls:entries.flat()};
+ });
+ assert(cacheState.names.some(n=>n.endsWith('v2-registro')));
+ assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
+ assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
+ assert(mail.every(m=>m.includes('noreply@corporacionnuevavozcolectiva.org')));
  assert.deepEqual(errors,[]);
  console.log('PASS',mail.length,'local SMTP messages');
  } finally {db?.close();await browser?.close();php?.kill();smtp.close();}

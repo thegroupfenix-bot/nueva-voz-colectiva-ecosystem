@@ -44,7 +44,7 @@
     const res = await fetch(form.action, {method:'POST', headers:{'X-NVC':'1'},
       body:new URLSearchParams({...values, accion, version, programa:program}), cache:'no-store'});
     const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error || 'Operación rechazada.');
+    if (!res.ok || data.error) throw Object.assign(new Error(data.error || 'Operación rechazada.'),{status:res.status});
     return data;
   }
   async function run(fn) {
@@ -108,8 +108,7 @@
         const result = await api('verificar',{...code,correo:email});
         if (!result.verified) throw new Error('Correo sin verificar.');
         if (result.exists) return panel();
-        catalog = await fetch('divipola.json').then(r=>r.json());
-        register();
+        await loadRegistration();
       };
     };
   }
@@ -120,42 +119,106 @@
     if (!contact) button('Mi cuenta',panel);
     else button('Nueva consulta',start);
   }
+  async function loadRegistration() {
+    clear();
+    status.textContent='Cargando municipios…';
+    try {
+      const response=await fetch('divipola.json',{cache:'no-cache'});
+      if (!response.ok) throw new Error();
+      catalog=await response.json();
+      if (Object.keys(catalog).length!==33 || Object.keys(catalog['76'].municipios).length!==42) throw new Error();
+    } catch {
+      try { catalog=(await api('territorios')).catalog; }
+      catch {
+        button('Reintentar carga de municipios',loadRegistration);
+        button('Salir',logout);
+        throw new Error('No se pudo cargar el catálogo territorial. Tu correo ya está verificado.');
+      }
+    }
+    register();
+  }
   function register() {
     clear();
     input('nombre','Nombres');
     input('apellidos','Apellidos');
-    input('telefono','Teléfono con indicativo, sin espacios','tel').pattern = '[+]?[0-9]{7,15}';
-    const dep = input('departamento','Departamento o Exterior','select');
-    dep.add(new Option('Selecciona tu territorio',''));
+    const verified=input('correo','Correo verificado','email');
+    verified.value=email;
+    verified.readOnly=true;
+    for(const [key,label] of [['telefono','Teléfono'],['whatsapp','WhatsApp opcional']]){
+      const number=input(key,label+' con indicativo','tel',[],key==='telefono');
+      number.pattern='[+]?[0-9]{7,15}';
+      number.title='De 7 a 15 dígitos sin espacios, con + opcional';
+      number.autocomplete=key==='telefono'?'tel':'off';
+    }
+    const location=input('residencia','País de residencia','select',['Colombia','Exterior']);
+    const country=input('pais','País fuera de Colombia');
+    country.autocomplete='country-name';
+    const dep=input('departamento','Departamento','select');
+    dep.add(new Option('Selecciona tu departamento',''));
     Object.entries(catalog).sort((a,b)=>a[1].nombre.localeCompare(b[1].nombre,'es'))
       .forEach(([code,d])=>dep.add(new Option(d.nombre,code)));
-    dep.add(new Option('Exterior','Exterior'));
-    const country = input('pais','País');
-    country.value = 'Colombia';
-    country.readOnly = true;
-    const city = input('municipio','Municipio','select');
-    const foreign = input('ciudad','Ciudad o localidad en el exterior');
-    dep.onchange = () => {
-      const abroad = dep.value === 'Exterior';
-      country.readOnly = !abroad;
-      country.value = abroad ? '' : 'Colombia';
-      foreign.disabled = foreign.parentNode.hidden = !abroad;
-      city.disabled = city.parentNode.hidden = abroad;
-      city.replaceChildren(new Option('Selecciona municipio',''));
-      if (catalog[dep.value]) Object.entries(catalog[dep.value].municipios)
-        .forEach(([code,label])=>city.add(new Option(label,code)));
+    const region=input('region','Estado, provincia o región','text',[],false);
+    const city=input('municipio','Municipio','select');
+    const foreign=input('ciudad','Ciudad o municipio en el exterior');
+    function show(node,visible){
+      node.disabled=node.parentNode.hidden=!visible;
+    }
+    location.onchange=()=>{
+      const abroad=location.value==='Exterior';
+      for(const n of [country,region,foreign]) show(n,abroad);
+      for(const n of [dep,city]) show(n,!abroad);
     };
+    dep.onchange=()=>{
+      city.replaceChildren(new Option('Selecciona municipio',''));
+      const list=Object.entries(catalog[dep.value]?.municipios || {});
+      list.sort((a,b)=>a[1].localeCompare(b[1],'es')).forEach(([code,label])=>city.add(new Option(label,code)));
+      if(list.length===1) city.selectedIndex=1;
+    };
+    location.onchange();
     dep.onchange();
     input('zona','Zona','select',['Urbana','Rural']);
-    input('localidad','Barrio, corregimiento o vereda (sin dirección)');
+    full('p','Escribe al menos un barrio, corregimiento o vereda. No incluyas tu dirección.');
+    const areas=['barrio','corregimiento','vereda'].map(k=>input(k,k[0].toUpperCase()+k.slice(1),'text',[],false));
     input('forma','Forma de participación','select',['Voluntariado','Liderazgo','Alianza institucional']);
     input('intereses','Áreas de interés');
     input('disponibilidad','Disponibilidad');
-    input('mensaje','Mensaje opcional','textarea',[],false);
+    input('mensaje','Motivación personal opcional','textarea',[],false);
     consent();
+    input('comunicaciones','Autorizo recibir comunicaciones promocionales por correo (opcional)','checkbox',[],false);
     button('Completar registro');
     button('Salir',logout);
-    step = async values => receipt(await api('alta',{...values,correo:email,municipio:values.ciudad || values.municipio}));
+    const submitRegistration=async values=>{
+      if(!areas.some(n=>n.value.trim())){
+        areas[0].focus();
+        throw new Error('Indica un barrio, corregimiento o vereda.');
+      }
+      const abroad=values.residencia==='Exterior';
+      try {
+        receipt(await api('alta',{...values,correo:email,pais:abroad?values.pais:'Colombia',
+          departamento:abroad?'Exterior':values.departamento,municipio:abroad?values.ciudad:values.municipio}));
+      } catch(err) {
+        if(err.status!==401) throw err;
+        if (form.querySelector('[data-renew]')) throw err;
+        const send=button('Recibir otro código sin borrar los datos',async()=>{
+          if(!(await api('codigo',{correo:email,adulto:'si',consentimiento:'si'})).sent) throw new Error('Envío sin confirmar.');
+          send.remove();
+          const code=input('codigo','Nuevo código de verificación');
+          code.autocomplete='one-time-code';
+          code.focus();
+          step=async data=>{
+            const verified=await api('verificar',{correo:email,codigo:data.codigo});
+            if(verified.exists) return panel();
+            code.parentNode.remove();
+            step=submitRegistration;
+            await submitRegistration(data);
+          };
+          status.textContent='Introduce el nuevo código y pulsa Completar registro.';
+        });
+        send.dataset.renew='true';
+        throw new Error('Tu sesión venció. Solicita otro código aquí mismo.');
+      }
+    };
+    step=submitRegistration;
   }
   async function logout() {
     await api('salir');
@@ -172,7 +235,7 @@
   }
   async function panel() {
     const p = await api('panel');
-    if (!catalog) catalog = await fetch('divipola.json').then(r=>r.json());
+    if (!catalog) catalog = (await api('territorios')).catalog;
     clear();
     full('h3','Carné digital · '+p.profile.nombre+' '+p.profile.apellidos);
     full('p',p.id+' · '+p.role+' · '+email);
@@ -195,7 +258,13 @@
     }
     else {
       full('h4','Calendario e historial · '+p.events.reduce((n,a)=>n+(a.hours||0),0)+' horas verificadas');
+      const filterDay=input('diaAgenda','Filtrar por fecha','date',[],false);
+      const filterKind=input('tipoAgenda','Mostrar','select',['Todo','Formación','Mis inscripciones','Certificados']);
+      const matches=full('p');
+      matches.setAttribute('role','status');
+      const rows=[];
       for (const a of p.events) {
+        const first=form.childElementCount;
         full('p',a.day+' · '+a.kind+' · '+a.title+(a.joined?' · Inscripción registrada':'')+(a.hours?' · '+a.hours+' h':''));
         if (!a.joined && a.day>=new Date(Date.now()-18000000).toISOString().slice(0,10))
           button('Inscribirme en '+a.title,()=>act('inscribir',{actividad:a.id}));
@@ -205,7 +274,20 @@
           link.download='certificado-'+a.certificate+'.txt';
           link.href='data:text/plain;charset=utf-8,'+encodeURIComponent(brands[program]+'\n'+proof.textContent+'\n'+a.day);
         }
+        rows.push({a,nodes:Array.from(form.children).slice(first)});
       }
+      function filterCalendar(){
+        let count=0;
+        for(const {a,nodes} of rows){
+          const visible=(!filterDay.value || a.day===filterDay.value) &&
+            [true,a.kind==='Formación',!!a.joined,!!a.certificate][filterKind.selectedIndex];
+          for(const node of nodes) node.style.display=visible?'':'none';
+          if(visible) count++;
+        }
+        matches.textContent=count?'Jornadas encontradas: '+count:'Sin jornadas para esta selección.';
+      }
+      filterDay.onchange=filterKind.onchange=filterCalendar;
+      filterCalendar();
       share('Oportunidades de voluntariado en '+brands[program]);
       for (const award of p.awards) share(award.kind+': '+award.title);
       if (p.manage) {
