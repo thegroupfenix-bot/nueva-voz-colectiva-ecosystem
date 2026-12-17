@@ -43,15 +43,19 @@ try {
     if ($_SERVER['REQUEST_METHOD']!=='POST') fail('Usa POST.',405);
     if (($_SERVER['HTTP_X_NVC']??'')!=='1' || ($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin'
         || ($_POST['website']??'')!=='' || (int)($_SERVER['CONTENT_LENGTH']??0)>32000) fail('Solicitud rechazada.',403);
-    $dir=realpath(getenv('NVC_PRIVATE')?:'/nonexistent-nvc');
+    $privatePath=getenv('NVC_PRIVATE') ?: dirname(__DIR__).'/nvc-private';
+    $dir=realpath($privatePath);
+    if (!$dir || is_link($privatePath) || preg_match('~/public_html(/|$)~i',$dir)) fail('Ruta privada no disponible.',503);
+    $version=getenv('NVC_POLICY_SHA256') ?: trim(@file_get_contents($dir.'/policy.sha256') ?: '');
+    $secretPath=PHP_SAPI==='cli-server' && getenv('NVC_TEST_SECRET') ? getenv('NVC_TEST_SECRET') : $dir.'/smtp.secret';
     $root=realpath($_SERVER['DOCUMENT_ROOT']);
     $policy=__DIR__.'/politica-datos.html';
     $to=getenv('NVC_TO') ?: 'info@corporacionnuevavozcolectiva.org';
     if (!$dir || !$root || str_starts_with(strtolower($dir),strtolower($root)) ||
-        !filter_var($to,FILTER_VALIDATE_EMAIL) || !is_readable($dir.'/vendor/autoload.php') || !is_readable($dir.'/smtp.secret') || !trim(file_get_contents($dir.'/smtp.secret'))
-        || !is_file($policy) || !filesize($policy) || !hash_equals(hash_file('sha256',$policy),getenv('NVC_POLICY_SHA256')?:''))
+        !filter_var($to,FILTER_VALIDATE_EMAIL) || !is_readable($dir.'/vendor/autoload.php') || !is_readable($secretPath) || !trim(file_get_contents($secretPath))
+        || !is_file($policy) || !filesize($policy) || !hash_equals(hash_file('sha256',$policy),$version))
         fail('Servicio pendiente de habilitación. No se ha enviado la solicitud.',503);
-    $version=getenv('NVC_POLICY_SHA256');
+    if (is_link($secretPath) || is_link($dir.'/voluntariado.sqlite') || (PHP_OS_FAMILY!=='Windows' && ((fileperms($dir)&0777)!==0700 || (fileperms($secretPath)&0777)!==0600))) fail('Revisa almacenamiento privado.',503);
     $action=field('accion');
 
     require $dir.'/vendor/autoload.php';

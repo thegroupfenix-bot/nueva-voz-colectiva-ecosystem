@@ -1,6 +1,6 @@
 # Política de tratamiento de datos personales · Revisión previa a vigencia
 
-**Responsable** CORPORACION NUEVA VOZ COLECTIVA, NIT 902119662-0, Tuluá, Valle del Cauca, Colombia. Representante legal Misael Valencia Barahona. Canal institucional de protección de datos [info@corporacionnuevavozcolectiva.org](mailto:info@corporacionnuevavozcolectiva.org). Atención a cargo de la Dirección General hasta designación formal de otra dependencia. Pendientes de completar antes de publicar la dirección institucional, teléfono y fecha de entrada en vigor.
+**Responsable** CORPORACION NUEVA VOZ COLECTIVA, NIT 902119662-0, Tuluá, Valle del Cauca, Colombia. Representante legal Misael Valencia Barahona. Canal institucional de protección de datos [info@corporacionnuevavozcolectiva.org](mailto:info@corporacionnuevavozcolectiva.org). Atención a cargo de la Dirección General hasta designación formal de otra dependencia. Dirección del domicilio principal: CR 4 B 26 D 11, Tuluá, Valle del Cauca. Teléfono comercial: 3013887972. La vigencia comenzará en la fecha de publicación de la versión adoptada, que se registrará junto con su huella digital.
 
 ## Qué información usamos y con qué propósito
 

@@ -221,6 +221,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert(cacheState.names.some(n=>n.endsWith('v2-registro')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
+ assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
+ assert(mail.some(m=>m.includes('Reply-To: voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.every(m=>m.includes('noreply@corporacionnuevavozcolectiva.org')));
  assert.deepEqual(errors,[]);
  console.log('PASS',mail.length,'local SMTP messages');

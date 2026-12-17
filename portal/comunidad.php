@@ -105,6 +105,6 @@ if ($action==='inscribir') {
     queryDb('INSERT INTO audit(actor,action,target) VALUES(?,?,?)',[$id,$action,$brand.'/'.$target]);
 }
 $db->commit();
-if ($action==='inscribir') sendMessage($owner,"Inscripción confirmada: ".$event['title']." · ".$event['day'],'inscribir');
-if ($action==='certificar') sendMessage(queryDb('SELECT email FROM users WHERE id=?',[$uid])->fetchColumn(),'Consulta tu certificado en el panel.','certificar');
+if ($action==='inscribir') sendMessage($owner,"Inscripción confirmada: ".$event['title']." · ".$event['day'],'inscribir',$brand);
+if ($action==='certificar') sendMessage(queryDb('SELECT email FROM users WHERE id=?',[$uid])->fetchColumn(),'Consulta tu certificado en el panel.','certificar',$brand);
 respond(['ok'=>true]);
