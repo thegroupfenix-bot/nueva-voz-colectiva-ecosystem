@@ -42,7 +42,7 @@
     <span class="eyebrow" style="color:var(--nvc-copper-soft)">Súmate</span>
     <h1 style="margin-top:18px;">Participa</h1>
     <p class="lead">Hay un lugar para ti en este ecosistema: como voluntario, líder territorial o aliado institucional.</p>
-    <div class="hero-actions"><a class="btn btn-primary" href="#formas-participar">Quiero participar</a></div>
+    <div class="hero-actions"><a class="btn btn-primary" href="#voluntariado">Quiero participar</a></div>
   </div>
 </section>
 
@@ -58,10 +58,27 @@
     </div>
   </div>
 </section>
-<section data-screen-label="Formulario">
+<section id="voluntariado" data-screen-label="Formulario">
   <div class="wrap">
     <div class="sec-head"><span class="eyebrow">Formulario</span><h2 style="margin-top:16px;">Cuéntanos cómo quieres participar</h2></div>
-    <form class="grid g2" style="max-width:820px;" id="solicitudes" method="post" action="solicitudes.php" data-kind="participa">
+    <div id="canal-publico" class="card card-pad" style="max-width:820px">
+      <h3>Voluntariado en tu territorio</h3>
+      <p>Consulta tu municipio. La selección solo se usa en este dispositivo y no constituye una inscripción.</p>
+      <div class="grid g2">
+        <div><label class="field-label" for="origen">País de residencia</label>
+          <select class="select" id="origen"><option>Colombia</option><option>Exterior</option></select></div>
+        <div><label class="field-label" for="depto-publico">Departamento</label>
+          <select class="select" id="depto-publico" disabled><option value="">Selecciona tu departamento</option></select></div>
+        <div><label class="field-label" for="municipio-publico">Municipio</label>
+          <select class="select" id="municipio-publico" disabled><option value="">Selecciona municipio</option></select></div>
+      </div>
+      <p role="status" id="territorio-estado">Para consultar municipios activa JavaScript.</p>
+      <button class="btn btn-secondary" id="reintentar-territorios" type="button" hidden>Reintentar</button>
+      <p>El registro y el acceso al portal privado aún no están habilitados. Puedes consultar cómo participar por correo, sin enviar documentos ni datos sensibles.</p>
+      <button type="button" class="btn btn-secondary" disabled>Registro pendiente de habilitación</button>
+      <a class="btn btn-primary" href="mailto:voluntarios@corporacionnuevavozcolectiva.org">Consultar por correo</a>
+    </div>
+    <form hidden class="grid g2" style="display:none;max-width:820px;" id="solicitudes" method="post" action="solicitudes.php" data-kind="participa">
       <p role="status">Se requiere JavaScript para usar el formulario.</p>
     </form>
   </div>
@@ -69,6 +86,7 @@
 
 <footer id="nvc-footer"></footer>
 <script src="js/nav.js"></script>
+<script src="js/territorios.js" defer></script>
 <script src="js/comunidad.js" defer></script>
 <script src="js/solicitudes.js" defer></script>
 </body>

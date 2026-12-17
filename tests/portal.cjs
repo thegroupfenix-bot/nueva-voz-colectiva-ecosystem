@@ -4,6 +4,11 @@ const {spawn}=require('node:child_process'), assert=require('node:assert/strict'
 const {DatabaseSync}=require('node:sqlite'), {chromium}=require('playwright');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-')), root=path.join(tmp,'web');
 fs.cpSync('portal',root,{recursive:true});
+// Explicitly activate only the isolated fixture.
+for(const name of ['participa','contacto']){
+ const f=path.join(root,name+'.html');
+ fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('<form hidden ','<form ').replace('display:none;','').replace('id="canal-publico"','id="canal-publico" hidden'));
+}
 const policy='SYNTHETIC ONLY';
 fs.writeFileSync(path.join(root,'politica-datos.html'),policy);
 const mail=[];
