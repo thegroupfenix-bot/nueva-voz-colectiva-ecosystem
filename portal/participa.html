@@ -74,8 +74,8 @@
       </div>
       <p role="status" id="territorio-estado">Para consultar municipios activa JavaScript.</p>
       <button class="btn btn-secondary" id="reintentar-territorios" type="button" hidden>Reintentar</button>
-      <p>El registro y el acceso al portal privado aún no están habilitados. Puedes consultar cómo participar por correo, sin enviar documentos ni datos sensibles.</p>
-      <button type="button" class="btn btn-secondary" disabled>Registro pendiente de habilitación</button>
+      <p>Si el registro no carga, vuelve a intentarlo en unos minutos. Puedes consultar cómo participar por correo, sin enviar documentos ni datos sensibles.</p>
+      <button type="button" class="btn btn-secondary" disabled>Registro temporalmente no disponible</button>
       <a class="btn btn-primary" href="mailto:voluntarios@corporacionnuevavozcolectiva.org">Consultar por correo</a>
     </div>
     <form hidden class="grid g2" style="display:none;max-width:820px;" id="solicitudes" method="post" action="solicitudes.php" data-kind="participa">
@@ -84,11 +84,12 @@
   </div>
 </section>
 
+<p class="wrap"><a href="politica-datos.html">Política de tratamiento de datos personales</a></p>
 <footer id="nvc-footer"></footer>
 <script src="js/nav.js"></script>
 <script src="js/territorios.js" defer></script>
 <script src="js/qrcode.js" defer></script>
 <script src="js/comunidad.js" defer></script>
-<script src="js/solicitudes.js" defer></script>
+<script src="js/solicitudes.js?v=3" defer></script>
 </body>
 </html>
