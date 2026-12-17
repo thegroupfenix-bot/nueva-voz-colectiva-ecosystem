@@ -1,5 +1,5 @@
 /* Public static content only. Bump VERSION when changing the offline shell. */
-const VERSION = 'v1';
+const VERSION = 'v2-registro';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nvc-public-' + ROOT.pathname + '-';
 const CACHE = PREFIX + VERSION;
@@ -31,7 +31,7 @@ self.addEventListener('fetch', event => {
     || /^(?:programas|proyectos|biblioteca)\/(?:[a-z-]+\.html)?$/.test(relative) || relative === '';
   const asset = /^(?:css|js|assets)\/.+\.(?:css|js|png|webp|svg|ico)$/.test(relative);
   if(!page && !asset){
-    if(request.mode === 'navigate') event.respondWith(fetch(request).catch(()=>offlinePage()));
+    if(request.mode === 'navigate') event.respondWith(fetch(request,{cache:'no-store'}).catch(()=>offlinePage()));
     return;
   }
   // Network first: do not keep serving an obsolete campaign when a connection exists.
