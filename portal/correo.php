@@ -9,7 +9,7 @@ const SUBJECTS=[
  'medalla'=>'Reconocimiento', 'certificar'=>'Certificado disponible', 'admin'=>'Aviso administrativo'
 ];
 function sendMessage(string $to,string $body,string $kind='admin'): bool {
-    global $dir,$db;
+    global $secretPath,$db;
     $recipient=hash('sha256',strtolower($to));
     if (queryDb("SELECT 1 FROM deliveries WHERE recipient=? AND status='rebote' LIMIT 1",[$recipient])->fetchColumn()) return false;
     if (queryDb("SELECT count(*) FROM deliveries WHERE recipient=? AND created>datetime('now','-1 hour')",[$recipient])->fetchColumn()>=30) return false;
@@ -25,7 +25,7 @@ function sendMessage(string $to,string $body,string $kind='admin'): bool {
         $mail->SMTPAuth=true;
         $mail->SMTPSecure=PHPMailer::ENCRYPTION_SMTPS;
         $mail->Username='noreply@'.DOMAIN;
-        $mail->Password=trim(file_get_contents($dir.'/smtp.secret'));
+        $mail->Password=trim(file_get_contents($secretPath));
         $mail->setFrom($mail->Username,'Nueva Voz Colectiva');
         $mail->addAddress($to);
         $mail->Subject=SUBJECTS[$kind].' · Nueva Voz Colectiva';

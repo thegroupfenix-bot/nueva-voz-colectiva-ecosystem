@@ -30,3 +30,11 @@ Escribe dos veces la contraseña del buzón noreply cuando lo solicite el script
 Solo cuando esté aprobada y desplegada la política definitiva, revisar su contenido y calcular su hash desde el directorio privado con `sha256sum ../public_html/politica-datos.html`. Tras comprobar que coincide con el documento aprobado guardar los 64 caracteres hexadecimales en policy.sha256, permisos 0600. No generar el hash de un borrador. El receptor usa por defecto el directorio hermano nvc-private y ese archivo cuando no existen NVC_PRIVATE ni NVC_POLICY_SHA256.
 
 Antes de abrir el registro, comprobar en un entorno HTTPS restringido con el mismo PHP web que la acción estado del receptor devuelve la versión aprobada y que las pruebas de registro y entrega son satisfactorias. Si open_basedir bloquea la ruta solicitar a Hostinger acceso restringido a esa carpeta. No mover secretos a la raíz pública. La configuración de correo no acredita entrega en buzones externos.
+
+## Ensayo por túnel privado
+
+Usar la rama codex/preparacion-hostinger. Copiar también ops/router.php y ops/prueba-privada.sh a nvc-private. Copiar portal/ como nvc-private/ensayo/ con participa.html directamente dentro de ensayo. Copiar ops/AVISO-ENSAYO.html como ensayo/politica-datos.html exclusivamente en ese directorio. No mover el ensayo al portal real.
+
+Si Hostinger permite el reenvío local de puertos, iniciar desde el equipo propio la conexión SSH de hPanel añadiendo antes del usuario la opción -L 127.0.0.1:18764:127.0.0.1:18764. En la sesión remota entrar en nvc-private y ejecutar bash prueba-privada.sh. Tras la comprobación de SMTP se imprime una clave temporal de ensayo que no se debe compartir. Abrir http://127.0.0.1:18764/participa.html en Chrome en el equipo propio, usuario ensayo y esa clave temporal. El tráfico remoto pasa por SSH. Probar exclusivamente cuentas autorizadas. Hay envíos reales. Detener con Ctrl+C. La base del ensayo es independiente y queda en la ruta privada indicada. Retirarla conforme al procedimiento de conservación institucional.
+
+Si no se permite el túnel, solicitar un entorno restringido del proveedor. No abrir puertos públicos. El ensayo no valida por sí mismo la configuración de PHP web, que debe comprobarse aparte.
