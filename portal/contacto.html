@@ -52,14 +52,9 @@
   <div class="wrap grid g2" style="align-items:start;">
     <div>
       <div class="sec-head"><span class="eyebrow">Formulario</span><h2 style="margin-top:16px;">Escríbenos</h2></div>
-      <form class="grid" style="gap:18px;" onsubmit="return false">
-        <div><label class="field-label">Nombre</label><input class="input" type="text"></div>
-        <div><label class="field-label">Correo electrónico</label><input class="input" type="email"></div>
-        <div><label class="field-label">Asunto</label>
-          <select class="select"><option>Consulta general</option><option>Prensa</option><option>Cooperación</option><option>Programas</option></select></div>
-        <div><label class="field-label">Mensaje</label><textarea class="textarea"></textarea></div>
-        <div><button class="btn btn-primary btn-lg">Enviar mensaje</button></div>
-      </form>
+      <form class="grid" style="gap:18px;" id="solicitudes" method="post" action="solicitudes.php" data-kind="contacto">
+      <p role="status">Se requiere JavaScript para usar el formulario.</p>
+    </form>
     </div>
     <div class="card card-pad" style="background:var(--surface-2);border:none;">
       <h3 style="font-size:18px;">Canales institucionales</h3>
@@ -74,5 +69,6 @@
 
 <footer id="nvc-footer"></footer>
 <script src="js/nav.js"></script>
+<script src="js/solicitudes.js" defer></script>
 </body>
 </html>
