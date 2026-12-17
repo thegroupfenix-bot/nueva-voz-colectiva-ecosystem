@@ -1,10 +1,11 @@
-window.renderCommunity = function({items,full,button,input,el,act,p,version}) {
+window.renderCommunity = function({items,networks,full,button,input,el,act,p,version}) {
   full('h4','Muro, equipos y propuestas');
   full('p','No incluyas nombres, datos sensibles ni direcciones. Un moderador revisará tu aporte.');
   const type=input('aporte','Tipo de aporte','select',['Propuesta','Publicación','Equipo','Comentario']);
+  const network=input('red','Red comunitaria','select',networks);
   const parent=input('padre','Número de publicación para comentarios','number',[],false);
   const title=input('tema','Tema'), text=input('aporteTexto','Contenido','textarea');
-  button('Enviar a moderación',()=>act('proponer',{tipo:type.value,titulo:title.value,detalle:text.value,padre:parent.value}));
+  button('Enviar a moderación',()=>act('proponer',{red:network.value,tipo:type.value,titulo:title.value,detalle:text.value,padre:parent.value}));
   if (p.manage) {
     full('h4','Programar encuesta o reto');
     const kind=input('convocatoria','Convocatoria','select',['Encuesta','Reto']);
@@ -24,6 +25,7 @@ window.renderCommunity = function({items,full,button,input,el,act,p,version}) {
   for (const item of items) {
     const {id,kind,settings}=item;
     full('h4','#'+id+' · '+kind+' · '+item.title+(item.parent?' en #'+item.parent:''));
+    if(item.network) full('p','Red · '+item.network);
     full('p',item.details);
     if (item.moderate) {
       full('p',item.state);

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Verificar credencial · Nueva Voz Colectiva</title>
+<link rel="stylesheet" href="css/tokens.css"><link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css"><link rel="stylesheet" href="css/components.css">
+</head><body><main class="wrap">
+<img src="assets/logo/nvc-logo-oficial.png" alt="Nueva Voz Colectiva" style="height:70px;width:auto">
+<h1>Verificar credencial</h1>
+<p role="status">Consultando el registro…</p>
+<p>La consulta verifica el folio. No acredita la identidad de quien lo presenta.</p>
+<a href="participa.html">Volver a Participa</a>
+</main><script>
+const folio=location.hash.slice(1);
+history.replaceState(null,'',location.pathname);
+const statusNode=document.querySelector('[role=status]');
+fetch('solicitudes.php',{method:'POST',cache:'no-store',credentials:'omit',headers:{'X-NVC':'1'},body:new URLSearchParams({accion:'consultar',folio})})
+.then(async r=>{
+  const data=await r.json();
+  statusNode.textContent=r.ok && data.tipo ? [data.tipo,data.programa,data.fecha,data.horas && data.horas+' horas'].filter(Boolean).join(' · ') : data.error || 'No se pudo verificar.';
+}).catch(()=>statusNode.textContent='No hay confirmación. Comprueba tu conexión y vuelve a escanear.');
+</script></body></html>

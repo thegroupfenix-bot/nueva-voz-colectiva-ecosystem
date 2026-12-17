@@ -23,7 +23,7 @@ function queryDb(string $sql,array $values=[]): PDOStatement {
 }
 function field(string $key,int $max=100,bool $optional=false): string {
     $v=$_POST[$key]??'';
-    if (!is_string($v) || ($key!=='mensaje' && $key!=='detalle' && $key!=='preguntas' && preg_match('/[\r\n]/',$v)) || strlen($v)>$max*4 || !preg_match('/^.{0,'.$max.'}$/usD',$v)
+    if (!is_string($v) || ($key!=='mensaje' && $key!=='detalle' && $key!=='preguntas' && $key!=='material' && preg_match('/[\r\n]/',$v)) || strlen($v)>$max*4 || !preg_match('/^.{0,'.$max.'}$/usD',$v)
         || (!$optional && trim($v)==='') || preg_match('/[\x00-\x08\x0b-\x1f]/',str_replace("\r\n","\n",$v))) fail("Revisa el campo $key.");
     return trim($v);
 }
@@ -77,6 +77,7 @@ CREATE TABLE IF NOT EXISTS audit(actor TEXT,action TEXT,target TEXT,created TEXT
 SQL);
     if ($action==='estado') respond(['version'=>$version]);
     limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
+    if ($action==='consultar') require __DIR__.'/credenciales.php';
     session_save_path($dir);
     session_name('nvc');
     session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_secure'=>1,'cookie_samesite'=>'Strict','use_only_cookies'=>1]);
