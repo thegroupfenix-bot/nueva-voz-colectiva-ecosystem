@@ -1,5 +1,5 @@
 /* Public static content only. Bump VERSION when changing the offline shell. */
-const VERSION = 'v2-registro';
+const VERSION = 'v3-registro';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nvc-public-' + ROOT.pathname + '-';
 const CACHE = PREFIX + VERSION;
