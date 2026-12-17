@@ -235,6 +235,21 @@
       else { await navigator.clipboard.writeText(text+' '+url); status.textContent='Enlace copiado.'; }
     });
   }
+  function credential(token,label){
+    const url=new URL('verificar.html',location.href);
+    url.hash=token;
+    const details=full('details');
+    el('summary',label,details);
+    const qr=qrcode(0,'M');
+    qr.addData(url.href);
+    qr.make();
+    const image=el('img','',details);
+    image.alt=label;
+    image.src=qr.createDataURL(4,16);
+    image.style.maxWidth='100%';
+    el('a','Verificar folio',details).href=url.href;
+    return url.href;
+  }
   async function panel() {
     const p = await api('panel');
     if (!catalog) catalog = (await api('territorios')).catalog;
@@ -259,6 +274,19 @@
       });
     }
     else {
+      for(const [aviso,text] of Object.entries(p.notifications)){
+        full('p',text);
+        button('Marcar como leído',()=>act('leido',{aviso}));
+      }
+      credential(p.pass,'Mostrar QR de mi carné');
+      button('Invalidar mi QR y generar otro',()=>act('renovar',{}));
+      if(p.progress.length) full('h4','Tus próximas metas');
+      for(const goal of p.progress){
+        full('p',goal.title+' · '+goal.current+' de '+goal.minimum+' · '+goal.metric);
+        const bar=full('progress');
+        bar.max=goal.minimum;bar.value=goal.current;
+        bar.setAttribute('aria-label',goal.title);
+      }
       full('h4','Calendario e historial · '+p.events.reduce((n,a)=>n+(a.hours||0),0)+' horas verificadas');
       const filterDay=input('diaAgenda','Filtrar por fecha','date',[],false);
       const filterKind=input('tipoAgenda','Mostrar','select',['Todo','Formación','Mis inscripciones','Certificados']);
@@ -268,13 +296,22 @@
       for (const a of p.events) {
         const first=form.childElementCount;
         full('p',a.day+' · '+a.kind+' · '+a.title+(a.joined?' · Inscripción registrada':'')+(a.hours?' · '+a.hours+' h':''));
-        if (!a.joined && a.day>=new Date(Date.now()-18000000).toISOString().slice(0,10))
+        if(a.mode) full('p',a.mode+' · Cupos disponibles: '+a.remaining);
+        if(a.material){
+          const lesson=full('details');
+          el('summary',a.kind==='Formación'?'Academia · '+a.title:'Información del encuentro',lesson);
+          el('p',a.material,lesson);
+          if(a.kind==='Formación' && !a.read) button('Marcar lectura completada',()=>act('estudiar',{actividad:a.id}));
+          if(a.read) full('p','Lectura completada. La acreditación requiere validación.');
+        }
+        if (!a.joined && a.remaining!==0 && a.day>=new Date(Date.now()-18000000).toISOString().slice(0,10))
           button('Inscribirme en '+a.title,()=>act('inscribir',{actividad:a.id}));
         if (a.certificate) {
           const proof=full('p','Certificado de participación · '+p.profile.nombre+' '+p.profile.apellidos+' · '+a.title+' · '+a.hours+' h · '+a.certificate);
+          const validation=credential(a.certificate,'Verificar certificado por QR');
           const link=full('a','Descargar certificado');
           link.download='certificado-'+a.certificate+'.txt';
-          link.href='data:text/plain;charset=utf-8,'+encodeURIComponent(brands[program]+'\n'+proof.textContent+'\n'+a.day);
+          link.href='data:text/plain;charset=utf-8,'+encodeURIComponent(brands[program]+'\n'+proof.textContent+'\n'+a.day+'\n'+validation);
         }
         rows.push({a,nodes:Array.from(form.children).slice(first)});
       }
@@ -298,7 +335,12 @@
         const category=input('categoria','Categoría','select',['Actividad','Formación','Aporte','Coordinación']);
         const zone=input('zona','Ámbito territorial', 'text',[],false);
         zone.value=p.scope;
-        button('Crear jornada',()=>act('crear',{titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value}));
+        const mode=input('modalidad','Modalidad','select',['Presencial','Virtual','Mixta']);
+        const capacity=input('cupo','Cupos disponibles','number');
+        capacity.min=1;
+        const lesson=input('material','Contenido de formación o instrucciones del encuentro','textarea',[],false);
+        lesson.maxLength=1800;
+        button('Crear jornada',()=>{if(capacity.reportValidity()) return act('crear',{modalidad:mode.value,cupo:capacity.value,material:lesson.value,titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value});});
         if (p.global) {
           const kind=input('clase','Distinción','select',['Medalla','Nivel','Reconocimiento']);
           const metric=input('metrica','Criterio','select',['Horas','Jornadas','Formación','Aporte','Coordinación']);
@@ -336,8 +378,8 @@
         const ref=input('rebote','Referencia de devolución confirmada','text',[],false);
         button('Registrar rebote',()=>act('rebote',{id:ref.value}));
       }
-      const {items}=await api('comunidad');
-      window.renderCommunity({items,full,button,input,el,act,p,version});
+      const {items,networks}=await api('comunidad');
+      window.renderCommunity({items,networks,full,button,input,el,act,p,version});
     }
     full('h4','Privacidad y solicitudes');
     const policyLink = full('a','Política de tratamiento de datos');

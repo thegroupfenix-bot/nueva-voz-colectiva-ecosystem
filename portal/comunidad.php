@@ -38,8 +38,9 @@ $global=in_array($role,['Superadministrador','Administrador institucional'],true
 $scope=$global?'':$user['scope'];
 $manage=$global || ($scope!=='' && in_array($role,['Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades'],true));
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
+if ($member && in_array($action,['panel','renovar'],true)) require __DIR__.'/credenciales.php';
 if ($action==='panel') {
-    $events=[];$awards=[];
+    $events=[];$awards=[];$progress=[];
     if ($member) {
         $events=queryDb('SELECT a.*,t.user IS NOT NULL AS joined,t.hours,t.certificate FROM activities a LEFT JOIN attendance t ON a.id=t.activity AND t.user=? WHERE brand=? AND scope IN (?,?,?,?,?) ORDER BY day',[$id,$brand,...$zones])->fetchAll();
         $metrics=array_fill_keys(['Horas','Jornadas','Formación','Aporte','Coordinación'],0);
@@ -50,7 +51,10 @@ if ($action==='panel') {
         }
         foreach (queryDb('SELECT * FROM rules WHERE brand=?',[$brand]) as $rule)
             if ($metrics[$rule['metric']]>=$rule['minimum']) $awards[]=$rule;
+            else $progress[]=$rule+['current'=>$metrics[$rule['metric']]];
     }
+    $notifications=[];
+    if ($member) require __DIR__.'/agenda-privada.php';
     $admin=[];
     if ($manage && $member) {
         foreach (queryDb('SELECT id,title,scope FROM activities WHERE brand=?',[$brand]) as $a) if ($allowed($a['scope'])) {
@@ -59,7 +63,7 @@ if ($action==='panel') {
         }
     }
     $prefs=queryDb('SELECT purpose,accepted FROM decisions WHERE subject=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
-    respond(['preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
+    respond(['notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
         'events'=>$events,'awards'=>$awards,'admin'=>$admin,'manage'=>$manage,'global'=>$global,'scope'=>$scope,
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
@@ -69,11 +73,13 @@ if (in_array($action,['gestion','asignar','tramitar','rebote'],true)) {
     require __DIR__.'/gestion.php';
 }
 if (in_array($action,['comunidad','proponer','moderar','responder'],true)) require __DIR__.'/participacion.php';
+if (in_array($action,['estudiar','leido'],true)) require __DIR__.'/agenda-privada.php';
 $db->beginTransaction();
 if ($action==='inscribir') {
     $target=field('actividad');
     $event=queryDb('SELECT * FROM activities WHERE id=? AND brand=?',[$target,$brand])->fetch();
     if (!$event || $event['day']<gmdate('Y-m-d',time()-18000) || !in_array($event['scope'],$zones,true)) fail('Jornada no disponible.',403);
+    require __DIR__.'/agenda-privada.php';
     if (!queryDb('INSERT OR IGNORE INTO attendance(activity,user) VALUES(?,?)',[$event['id'],$id])->rowCount()) fail('Ya estás inscrito.',409);
 } else {
     if (!$manage) fail('Sin permiso.',403);
@@ -83,6 +89,7 @@ if ($action==='inscribir') {
         if (!$allowed($zone) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day) || date('Y-m-d',strtotime($day)?:0)!==$day) fail('Revisa zona y fecha.');
         queryDb('INSERT INTO activities(brand,title,day,scope,kind) VALUES(?,?,?,?,?)',[$brand,field('titulo'),$day,$zone,choice('categoria',['Actividad','Formación','Aporte','Coordinación'])]);
         $target=$db->lastInsertId();
+        require __DIR__.'/agenda-privada.php';
     } elseif ($action==='regla' && $global) {
         $min=field('minimo',6);
         if (!ctype_digit($min) || (int)$min<1) fail('Umbral inválido.');

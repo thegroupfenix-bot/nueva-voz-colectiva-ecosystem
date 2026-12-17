@@ -11,7 +11,10 @@ CREATE TABLE IF NOT EXISTS totals(
  PRIMARY KEY(initiative,question,option));
 SQL);
 $today=gmdate('Y-m-d',time()-18000);
-$visible=fn($row)=>in_array($row['scope'],$zones,true);
+$networks=['municipio'=>$zones[3],'localidad'=>$zones[4]];
+foreach (['barrio','corregimiento','vereda'] as $k) if (!empty($profile[$k]))
+    $networks[$k]=$zones[3].'/'.$k.'/'.rawurlencode(strtolower(trim($profile[$k])));
+$visible=fn($row)=>in_array($row['scope'],array_merge($zones,$networks),true);
 if ($action==='comunidad') {
     $rows=[];
     foreach (queryDb('SELECT * FROM initiatives WHERE brand=? ORDER BY id DESC',[$brand]) as $row) {
@@ -31,17 +34,20 @@ if ($action==='comunidad') {
             $hours=queryDb('SELECT count(*) AS people,sum(hours) AS total FROM attendance WHERE activity=? AND hours IS NOT NULL',[$a])->fetch();
             $row['hours']=$hours['people']>=5?$hours['total']:null;
         }
+        $row['network']=array_search($row['scope'],$networks,true) ?: null;
         unset($row['author'],$row['scope']);
         $rows[]=$row;
     }
-    respond(['items'=>$rows]);
+    respond(['items'=>$rows,'networks'=>array_keys($networks)]);
 }
 $db->beginTransaction();
 if ($action==='proponer') {
     limitRequests('post:'.$id,10);
     $kind=choice('tipo',['Propuesta','Comentario','Equipo','Publicación','Encuesta','Reto']);
     $official=in_array($kind,['Encuesta','Reto'],true);
-    $scopeInput=$official?field('zona',500,true):end($zones);
+    $level=field('red',20,true) ?: 'localidad';
+    if (!$official && !isset($networks[$level])) fail('Red no disponible.');
+    $scopeInput=$official?field('zona',500,true):$networks[$level];
     $start=$today;
     $end='9999-12-31';
     $settings=[];
