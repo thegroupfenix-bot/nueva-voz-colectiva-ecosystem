@@ -38,3 +38,11 @@ Usar la rama codex/preparacion-hostinger. Copiar también ops/router.php y ops/p
 Si Hostinger permite el reenvío local de puertos, iniciar desde el equipo propio la conexión SSH de hPanel añadiendo antes del usuario la opción -L 127.0.0.1:18764:127.0.0.1:18764. En la sesión remota entrar en nvc-private y ejecutar bash prueba-privada.sh. Tras la comprobación de SMTP se imprime una clave temporal de ensayo que no se debe compartir. Abrir http://127.0.0.1:18764/participa.html en Chrome en el equipo propio, usuario ensayo y esa clave temporal. El tráfico remoto pasa por SSH. Probar exclusivamente cuentas autorizadas. Hay envíos reales. Detener con Ctrl+C. La base del ensayo es independiente y queda en la ruta privada indicada. Retirarla conforme al procedimiento de conservación institucional.
 
 Si no se permite el túnel, solicitar un entorno restringido del proveedor. No abrir puertos públicos. El ensayo no valida por sí mismo la configuración de PHP web, que debe comprobarse aparte.
+
+## Tareas de voluntariado
+
+Con PHP web ya validado y esquema.php instalado en public_html, colocar tareas.php en nvc-private, fuera de la web. Ejecutar php tareas.php --migrate desde ese directorio con el mismo usuario de PHP. Revisar permisos y propietario del archivo SQLite. Programar con rutas absolutas del intérprete verificado y del archivo privado cada 15 minutos con el argumento --run. No activar en un entorno de ensayo con destinatarios reales.
+
+Desde Administración central habilitar explícitamente recordatorios, certificados o reconocimientos por programa. Los certificados se emiten solo para horas ya validadas. Los recordatorios se limitan al día anterior y requieren avisos habilitados. Los estados de encuestas y retos se calculan al consultar y responder, usando fecha colombiana. No dependen del cron para impedir votos fuera de plazo.
+
+La cola de avisos programados limita los reintentos a tres. Revisar manualmente estados sending interrumpidos antes de reencolar para evitar duplicados. Los mensajes de acceso se envían inmediatamente, sin almacenar códigos recuperables en la cola. Las sesiones con más de 24 horas sin actualización se retiran del directorio privado dedicado. El acceso autenticado vence a los 30 minutos.

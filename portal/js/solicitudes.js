@@ -361,6 +361,12 @@
       if (p.role==='Superadministrador') {
         const overview=await api('gestion');
         full('h4','Administración central · permisos comunes a ambos programas');
+        full('h4','Automatizaciones · '+brands[program]);
+        for(const id of ['recordatorios','certificados','reconocimientos']){
+          const estado=overview.tasks[id]?'pausar':'activar';
+          button(estado+' '+id,()=>act('automatizar',{id,estado}));
+        }
+        for(const [state,count] of Object.entries(overview.queue)) full('p',state+' · '+count);
         const person=input('persona','Cuenta','select');
         for(const row of overview.roles) person.add(new Option(row.id+' · '+row.role,row.id));
         const role=input('permiso','Rol','select',['Voluntario','Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades','Administrador institucional']);
