@@ -1,7 +1,6 @@
 (() => {
   const form = document.querySelector('#solicitudes');
-  // Enable only in the release that includes the verified receiver and policy.
-  if (form.hidden) return;
+  const fallback=document.getElementById('canal-publico');
   const contact = form.dataset.kind === 'contacto';
   const status = form.querySelector('[role=status]');
   status.style.gridColumn = '1/-1';
@@ -53,7 +52,7 @@
     if (busy) return;
     busy = true;
     status.textContent = 'Procesando…';
-    try { await fn(); }
+    try { await fn(); if(status.textContent==='Procesando…') status.textContent=''; }
     catch (err) { status.textContent = err instanceof TypeError || err instanceof SyntaxError ?
       'Sin confirmación del servidor. Comprueba la conexión antes de reintentar.' : err.message; }
     finally { busy = false; form.append(status); }
@@ -408,7 +407,12 @@
   window.addEventListener('pagehide',()=>{form.reset();clear();});
   window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
   run(async ()=>{
-    try { version=(await api('estado')).version; ready=!!version; }
-    finally { start(); }
+    version=(await api('estado')).version;
+    if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
+    ready=true;
+    start();
+    form.hidden=false;
+    form.style.removeProperty('display');
+    if(fallback) fallback.style.display='none';
   });
 })();

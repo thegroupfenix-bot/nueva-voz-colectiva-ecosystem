@@ -62,12 +62,14 @@ try {
     require __DIR__.'/correo.php';
     $db=new PDO('sqlite:'.$dir.'/voluntariado.sqlite',null,null,[PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETCH_ASSOC]);
     require __DIR__.'/esquema.php';
+    if (!extension_loaded('openssl') || !is_writable($dir) || !is_writable($dir.'/voluntariado.sqlite') || !class_exists(PHPMailer\PHPMailer\PHPMailer::class))
+        fail('Servicio temporalmente no disponible.',503);
     if ($action==='estado') respond(['version'=>$version]);
     limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';
     session_save_path($dir);
     session_name('nvc');
-    session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_secure'=>1,'cookie_samesite'=>'Strict','use_only_cookies'=>1]);
+    if (!session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_secure'=>1,'cookie_samesite'=>'Strict','use_only_cookies'=>1])) fail('Sesión no disponible.',503);
     if ($action==='salir') {session_destroy(); respond(['ok'=>true]);}
     if (in_array($action,['contacto','codigo','alta','verificar'],true)) {
         $email=strtolower(field('correo',254));

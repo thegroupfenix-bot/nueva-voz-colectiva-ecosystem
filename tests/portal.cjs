@@ -4,11 +4,6 @@ const {spawn}=require('node:child_process'), assert=require('node:assert/strict'
 const {DatabaseSync}=require('node:sqlite'), {chromium}=require('playwright');
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-')), root=path.join(tmp,'web');
 fs.cpSync('portal',root,{recursive:true});
-// Explicitly activate only the isolated fixture.
-for(const name of ['participa','contacto']){
- const f=path.join(root,name+'.html');
- fs.writeFileSync(f,fs.readFileSync(f,'utf8').replace('<form hidden ','<form ').replace('display:none;','').replace('id="canal-publico"','id="canal-publico" hidden'));
-}
 const policy='SYNTHETIC ONLY';
 fs.writeFileSync(path.join(root,'politica-datos.html'),policy);
 const mail=[];
@@ -218,7 +213,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v2-registro')));
+ assert(cacheState.names.some(n=>n.endsWith('v3-registro')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
