@@ -81,15 +81,18 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await fill({nombre:'Prueba',correo:'one@example.invalid',mensaje:'Consulta sintética'});
  await page.check('#adulto');await page.check('#consentimiento');
  assert((await submit()).notified);
- const login=async email=>{
+ const login=async (email,existing=true)=>{
   await page.goto(url+'participa.html');
   await page.locator('#correo').waitFor();
   if(email==='one@example.invalid'){
     await page.screenshot({path:'vista-registro.png'});
-    await page.getByText('YA TENGO UNA CUENTA',{exact:true}).click();
+
   }
-  await fill({correo:email});await page.check('#adulto');await page.check('#consentimiento');
-  assert((await submit()).sent);
+  if(existing) await page.locator('.modos button').first().click();
+  await fill({correo:email});
+  if(!existing){await page.check('#adulto');await page.check('#consentimiento');}
+  else assert.equal(await page.locator('#adulto').count(),0);
+  assert((await submit())[existing?'requested':'sent']);
   await fill({codigo:mail.at(-1).match(/personal: (\d{8})/)[1]});
   return (await submit()).exists;
  };
@@ -98,7 +101,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
     await page.setViewportSize({width:1440,height:900});
     await page.route('**/divipola.json',r=>r.abort(),{times:1});
   }
-  assert.equal(await login(email),false);
+  assert.equal(await login(email,false),false);
   await page.waitForSelector('#departamento');
   assert.equal(await page.locator('#departamento option').count(),34);
   await page.selectOption('#departamento','11');
@@ -129,7 +132,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   const registered=page.waitForResponse(r=>r.url().endsWith('solicitudes.php') && r.request().postData().includes('accion=alta'));
   await page.click('button[type=submit]');
   const result=await (await registered).json();assert(result.received,result.error);
-  await page.getByText('Mi cuenta',{exact:true}).click();
+  await page.getByRole('button',{name:'Mi cuenta',exact:true}).click();
   await page.locator('[data-view="Inicio"]').waitFor();
   return result.received;
  }
@@ -278,6 +281,11 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert.equal(db.prepare("SELECT accepted FROM decisions WHERE subject=? AND purpose='promociones'").get(one).accepted,0);
  assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,2);
  assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n,1);
+ assert.equal((await call('sesion')).active,true);
+ await page.locator('.nvc-account summary').click();
+ await page.locator('.nvc-account button').click();
+ await page.locator('#correo').waitFor();
+ assert.equal((await call('sesion')).active,false);
  await call('codigo',{correo:'two@example.invalid',version,adulto:'si',consentimiento:'si'});
  await call('codigo',{correo:'two@example.invalid',version,adulto:'si',consentimiento:'si'},429);
  await call('verificar',{correo:'two@example.invalid',codigo:'wrong'},422);
@@ -293,7 +301,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v3-registro')));
+ assert(cacheState.names.some(n=>n.endsWith('v4-comunidad')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
