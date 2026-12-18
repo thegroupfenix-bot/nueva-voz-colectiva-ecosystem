@@ -1,0 +1,9 @@
+#voluntariado .concursos {grid-column:1/-1; min-width:0; display:grid; gap:16px}
+#voluntariado .concursos label {display:grid; gap:6px; font-weight:600}
+#voluntariado .concursos :is(input,select,textarea) {padding:10px;border:1px solid var(--nvc-line-strong);border-radius:10px;width:100%;font:inherit;background:white;color:var(--azul)}
+#voluntariado .concursos input[type=checkbox] {width:24px;height:24px;accent-color:var(--verde)}
+#voluntariado .concursos img {max-height:280px;display:block;border-radius:14px;object-fit:contain}
+#voluntariado .concursos p {white-space:pre-line}
+#voluntariado .concursos .btn {margin-right:8px}
+#voluntariado .concursos article {min-width:0}
+#voluntariado .concursos details {background:white}
