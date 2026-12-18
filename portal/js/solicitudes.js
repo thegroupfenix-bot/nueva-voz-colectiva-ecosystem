@@ -5,7 +5,8 @@
   const status = form.querySelector('[role=status]');
   status.style.gridColumn = '1/-1';
   status.textContent = 'Consultando disponibilidad…';
-  const el = (tag, text = '', parent = form) => {
+  let container = form, currentView = "Inicio";
+  const el = (tag, text = '', parent = container) => {
     const node = document.createElement(tag);
     node.textContent = text;
     parent.append(node);
@@ -55,7 +56,13 @@
     try { await fn(); if(status.textContent==='Procesando…') status.textContent=''; }
     catch (err) { status.textContent = err instanceof TypeError || err instanceof SyntaxError ?
       'Sin confirmación del servidor. Comprueba la conexión antes de reintentar.' : err.message; }
-    finally { busy = false; form.append(status); }
+    finally {
+      busy = false;
+      if(navigate) form.prepend(status);
+      else form.append(status);
+      if(status.textContent && status.getBoundingClientRect().top>innerHeight-100)
+        status.scrollIntoView({block:'center'});
+    }
   }
   function button(label, fn) {
     const b = full('button',label);
@@ -65,7 +72,11 @@
     return b;
   }
   function clear() {
+    container = form;
     form.replaceChildren(status);
+    delete form.dataset.space;
+    navigate=null;
+    if (!contact) form.closest('#voluntariado').dataset.mode = 'entrada';
     status.textContent = '';
     step = null;
   }
@@ -84,17 +95,46 @@
     trap.autocomplete = 'off';
     trap.parentNode.hidden = true;
   }
+  function stage(index){
+    if(contact) return;
+    const steps=full('ol');
+    steps.className='etapas';
+    ['Correo','Código','Perfil'].forEach((text,i)=>{
+      const li=el('li',(i+1)+' · '+text,steps);
+      if(i===index) li.setAttribute('aria-current','step');
+    });
+  }
   function start() {
+
     clear();
     if (contact) input('nombre','Nombre');
-    else full('p','Registro, acceso y recuperación de cuenta mediante un código enviado a tu correo.');
+    else {
+      stage(0);
+      currentView = 'Inicio';
+      program = 'nvc';
+      full('h2','Únete a la comunidad');
+      full('p','El registro es gratuito. Te enviaremos un código para verificar tu correo.');
+    }
     input('correo','Correo electrónico','email').autocomplete = 'email';
     if (contact) {
       input('asunto','Asunto','select',['Consulta general','Prensa','Cooperación','Programas']);
       input('mensaje','Mensaje','textarea');
     }
     consent();
-    button(contact ? 'Enviar mensaje' : 'Recibir código').disabled = !ready;
+    const primary = button(contact ? 'Enviar mensaje' : 'QUIERO SER VOLUNTARIO');
+    primary.disabled = !ready;
+    let login = false;
+    if (!contact) {
+      const toggle = button('YA TENGO UNA CUENTA',()=>{
+        login = !login;
+        form.querySelector('h2').textContent = login ? 'Entra a tu cuenta' : 'Únete a la comunidad';
+        form.querySelector('h2 + p').textContent = login ? 'Usa el correo con el que te registraste. Recibirás un código de acceso.' : 'El registro es gratuito. Te enviaremos un código para verificar tu correo.';
+        primary.textContent = login ? 'RECIBIR CÓDIGO DE ACCESO' : 'QUIERO SER VOLUNTARIO';
+        toggle.textContent = login ? 'QUIERO SER VOLUNTARIO' : 'YA TENGO UNA CUENTA';
+        form.elements.correo.focus();
+      });
+      toggle.className='btn btn-secondary';
+    }
     if (!ready) status.textContent = 'Servicio pendiente de habilitación. No se enviarán datos.';
     step = async values => {
       if (!ready) return;
@@ -102,7 +142,12 @@
       if (!(await api('codigo',values)).sent) throw new Error('Envío sin confirmar.');
       email = values.correo;
       clear();
-      input('codigo','Código de ocho cifras','text').autocomplete = 'one-time-code';
+      stage(1);
+      full('h2','Revisa tu correo');
+      full('p','Enviamos un código a '+email+'. Si no lo ves, revisa la carpeta de spam.');
+      const codeField=input('codigo','Código de ocho cifras','text');
+      Object.assign(codeField,{autocomplete:'one-time-code',inputMode:'numeric',pattern:'[0-9]{8}',maxLength:8});
+      codeField.focus();
       button('Verificar correo');
       button('Volver o solicitar otro código',start);
       step = async code => {
@@ -116,8 +161,13 @@
   function receipt(data) {
     if (!data.received) throw new Error('Recepción sin confirmar.');
     clear();
+    if(!contact) {
+      form.closest('#voluntariado').dataset.mode='bienvenida';
+      const welcome=full('h2','¡Ya eres parte de la comunidad!');
+      welcome.tabIndex=-1; welcome.focus();
+    }
     full('p','Solicitud registrada con referencia '+data.received+(data.notified ? '.' : '. Aviso institucional pendiente.'));
-    if (!contact) button('Mi cuenta',panel);
+    if (!contact) button('Mi cuenta',()=>panel());
     else button('Nueva consulta',start);
   }
   async function loadRegistration() {
@@ -140,7 +190,11 @@
   }
   function register() {
     clear();
-    input('nombre','Nombres');
+    form.closest('#voluntariado').dataset.mode='perfil';
+    stage(2);
+    full('h2','Completa tu perfil');
+    full('h3','01 · Sobre ti');
+    input('nombre','Nombres').focus();
     input('apellidos','Apellidos');
     const verified=input('correo','Correo verificado','email');
     verified.value=email;
@@ -151,6 +205,7 @@
       number.title='De 7 a 15 dígitos sin espacios, con + opcional';
       number.autocomplete=key==='telefono'?'tel':'off';
     }
+    full('h3','02 · Tu territorio');
     const location=input('residencia','País de residencia','select',['Colombia','Exterior']);
     const country=input('pais','País fuera de Colombia');
     country.autocomplete='country-name';
@@ -180,6 +235,7 @@
     input('zona','Zona','select',['Urbana','Rural']);
     full('p','Escribe al menos un barrio, corregimiento o vereda. No incluyas tu dirección.');
     const areas=['barrio','corregimiento','vereda'].map(k=>input(k,k[0].toUpperCase()+k.slice(1),'text',[],false));
+    full('h3','03 · Cómo quieres aportar');
     input('forma','Forma de participación','select',['Voluntariado','Liderazgo','Alianza institucional']);
     input('intereses','Áreas de interés');
     input('disponibilidad','Disponibilidad');
@@ -223,7 +279,8 @@
   }
   async function logout() {
     await api('salir');
-    email = null;
+    email = null; navigate=null;
+    history.replaceState(null,'','#voluntariado');
     start();
   }
   const brands = {nvc:'Nueva Voz Colectiva','42':'Somos 42, Un Solo Corazón'};
@@ -249,22 +306,121 @@
     el('a','Verificar folio',details).href=url.href;
     return url.href;
   }
-  async function panel() {
-    const p = await api('panel');
-    if (!catalog) catalog = (await api('territorios')).catalog;
+  let navigate;
+  function decodeURIComponentSafe(value){try{return decodeURIComponent(value||'Inicio');}catch{return 'Inicio';}}
+  function route(){
+    const [,space,name]=location.hash.split('/');
+    return {space:space==='42'?'42':'nvc',name:decodeURIComponentSafe(name)};
+  }
+  window.addEventListener('popstate',()=>{
+    if (!navigate || busy) return;
+    const {space,name}=route();
+    if(program===space) navigate(name,false);
+    else run(()=>panel(space,name,false));
+  });
+  async function panel(space=program,target=currentView,push=false) {
+    const old=program;
+    program=space;
+    let p, feed, management;
+    try {
+      p=await api('panel');
+      if(!catalog) catalog=(await api('territorios')).catalog;
+      if(p.member) feed=await api('comunidad');
+      if(p.member && p.role==='Superadministrador') management=await api('gestion');
+    } catch(e) {program=old; throw e;}
+    email=p.email;
+
     clear();
-    full('h3','Carné digital · '+p.profile.nombre+' '+p.profile.apellidos);
+    form.closest('#voluntariado').dataset.mode='panel';
+    form.dataset.space=program;
+    const is42=program==='42';
+    const header=full('div');
+    header.className='saludo';
+    const logo=el('img','',header);
+    logo.src='assets/logo/'+(is42?'SOMOS42_ARTE_OFICIAL.png':'nvc-logo-oficial.png');
+    logo.alt=brands[program];
+    el('small',is42?'42 municipios. Un mismo corazón.':'Nueva Voz Colectiva · Voluntariado',header);
+    if(p.photo) {
+      const photo=el('img','',header);
+      photo.src='data:image/jpeg;base64,'+p.photo;
+      photo.className='retrato';
+    }
+    el('h2','Hola, '+p.profile.nombre,header);
+    const city=catalog[p.profile.departamento]?.municipios[p.profile.municipio] || p.profile.municipio;
+    const region=catalog[p.profile.departamento]?.nombre || p.profile.region || p.profile.pais;
+    el('p',city+' · '+region,header);
+    header.append(button('Salir',logout));
+    const programs=full('div');
+    programs.className='programas';
+    for (const [key,label] of Object.entries(brands)) {
+      const switcher=button(key==='42'?'SOMOS 42':label,()=>key===program?openView('Inicio'):panel(key,'Inicio',true));
+      switcher.setAttribute('aria-pressed',String(program===key));
+      programs.append(switcher);
+    }
+    const menu=full('nav');
+    menu.setAttribute('aria-label','Mi voluntariado');
+    const views=new Map();
+    let updateAgenda=()=>{};
+    function openView(name,record=true) {
+      if (!views.has(name)) name='Inicio';
+      const hash='#voluntariado/'+program+'/'+encodeURIComponent(name);
+      if (location.hash!==hash) history[record?'pushState':'replaceState'](null,'',hash);
+      menu.classList.remove('expandido');
+      more.setAttribute('aria-expanded','false');
+      currentView=name;
+      for(const [key,{page,tab}] of views) {
+        page.hidden=key!==name;
+        tab.setAttribute('aria-pressed',String(key===name));
+      }
+      updateAgenda();
+      const visible=views.get(name).page;
+      visible.focus({preventScroll:true});
+      if(name==='Inicio') window.scrollTo({top:0,behavior:'instant'});
+      else if(visible.getBoundingClientRect().top<65 || visible.getBoundingClientRect().top>innerHeight*0.65) {
+        visible.scrollIntoView({block:'start'});
+      }
+    }
+    function view(name) {
+      container=form;
+      const tab=button(is42 && name==='Misiones'?'RUTA 42':name,()=>openView(name));
+      tab.dataset.key=name;
+      window.volunteerUI.icon(tab,name);
+      menu.append(tab);
+      const page=full('div');
+      page.className='vista';
+      page.tabIndex=-1;
+      page.setAttribute('aria-label',name);
+      page.hidden=true;
+      page.dataset.view=name;
+      el('h3',name,page);
+      views.set(name,{tab,page});
+      container=page;
+      return page;
+    }
+    const home=view('Inicio');
+    navigate=openView;
+    if(is42) {
+      const gesture=el('img','',home);
+      gesture.src='assets/logo/GESTO42_ARTE_OFICIAL.png';
+      gesture.alt='Gesto 42';gesture.className='gesto';
+    }
+    full('h3',p.member?'Tu impacto':'Da el primer paso');
+    const card=view('Mi carné');
+    full('h4','Carné digital');
+    if(!p.member) full('p','Confirma tu participación en Inicio para activar el carné.');
+    view('Mi perfil');
+    full('h3',p.profile.nombre+' '+p.profile.apellidos);
     full('p',p.id+' · '+p.role+' · '+email);
-    full('p',[p.profile.pais,catalog[p.profile.departamento]?.municipios[p.profile.municipio] || p.profile.municipio,p.profile.intereses,p.profile.disponibilidad].join(' · '));
-    button('Salir',logout);
-    for (const [key,label] of Object.entries(brands)) button(label,async ()=>{program=key;await panel();});
-    full('h3',brands[program]);
+    full('p',[city,p.profile.intereses,p.profile.disponibilidad].join(' · '));
     const act = async (action,values) => {
       const result = await api(action,values);
       if (!result.ok && !result.received) throw new Error('Sin confirmación.');
       await panel();
       status.textContent='Operación registrada.';
     };
+    const tools={p,program,city,region,el,full,input,button,act,api,openView,credential};
+    window.volunteerUI.profile(tools);
+    container=home;
     if (!p.member) {
       const consentBox = input('programConsent','Autorizo usar mi perfil para participar en '+brands[program],'checkbox');
       button('Confirmar participación',()=>{
@@ -273,12 +429,52 @@
       });
     }
     else {
+      const metrics=full('div');
+      metrics.className='impacto';
+      const metric=(value,label)=>{
+        const tile=el('div','',metrics);
+        el('strong',String(value),tile);
+        el('span',label,tile);
+      };
+      metric(p.events.reduce((sum,a)=>sum+Number(a.hours||0),0),'Horas verificadas');
+      metric(p.events.filter(a=>a.joined).length,'Inscripciones');
+      metric(p.awards.length,'Reconocimientos');
+      const today=new Date(Date.now()-18000000).toISOString().slice(0,10);
+      const next=p.events.filter(a=>a.day>=today && a.joined).sort((a,b)=>a.day.localeCompare(b.day))[0];
+      full('h4',next?'Tu próxima actividad':'Explora tu agenda');
+      full('p',next?next.day+' · '+next.title:'Consulta las jornadas y oportunidades de formación de tu comunidad.');
+      const jump=full('div');
+      jump.className='atajos';
+      const quick=(name,title)=>{
+        const b=button(title,()=>openView(name));
+        window.volunteerUI.icon(b,name);
+        jump.append(b);
+      };
+      quick('Calendario','Calendario');
+      quick('Mi carné','Mi carné');
+      const pending=Object.keys(p.notifications).length;
+      quick('Notificaciones',pending===1?'1 aviso':pending+' avisos');
+      quick('Reconocimientos','Mis logros');
+      const level=p.awards.filter(a=>a.kind==='Nivel').at(-1);
+      full('h4',level?'Nivel · '+level.title:'Tu camino');
+      const journey=full('progress');
+      journey.max=p.awards.length+p.progress.length||1;
+      journey.value=p.awards.length;
+      journey.setAttribute('aria-label','Metas alcanzadas');
+      full('p',journey.max===1&&!p.progress.length&&!p.awards.length?'Aún no hay metas publicadas.':p.awards.length+' de '+journey.max+' metas alcanzadas');
+      const mission=feed.items.find(i=>i.kind==='Reto'&&i.active);
+      quick('Misiones',mission?mission.title:is42?'RUTA 42':'Misiones');
+      const news=feed.items.find(i=>i.kind==='Publicación' && i.state==='visible');
+      quick('Mi comunidad',news?news.title:is42?'Noticias del territorio':'Mi comunidad');
+      view('Notificaciones');
+      if(!Object.keys(p.notifications).length) full('p','Estás al día.');
       for(const [aviso,text] of Object.entries(p.notifications)){
         full('p',text);
         button('Marcar como leído',()=>act('leido',{aviso}));
       }
-      credential(p.pass,'Mostrar QR de mi carné');
-      button('Invalidar mi QR y generar otro',()=>act('renovar',{}));
+      container=card;
+      window.volunteerUI.pass(tools);
+      container=home;
       if(p.progress.length) full('h4','Tus próximas metas');
       for(const goal of p.progress){
         full('p',goal.title+' · '+goal.current+' de '+goal.minimum+' · '+goal.metric);
@@ -286,14 +482,51 @@
         bar.max=goal.minimum;bar.value=goal.current;
         bar.setAttribute('aria-label',goal.title);
       }
+      const filters=['Actividades','Academia','Certificados','Calendario'];
+      for(const name of filters) view(name);
+      const calendar=container;
       full('h4','Calendario e historial · '+p.events.reduce((n,a)=>n+(a.hours||0),0)+' horas verificadas');
       const filterDay=input('diaAgenda','Filtrar por fecha','date',[],false);
       const filterKind=input('tipoAgenda','Mostrar','select',['Todo','Formación','Mis inscripciones','Certificados']);
+      const month=full('div');month.className='mes';
+      const syncMonth=window.nvcCalendar(month,filterDay,p.events,el);
       const matches=full('p');
       matches.setAttribute('role','status');
       const rows=[];
       for (const a of p.events) {
-        const first=form.childElementCount;
+        container=calendar;
+        const entry=full('article');
+        container=entry;
+        entry.className='actividad';
+        if(a.picture){
+          const pic=full('img');pic.className='portada';pic.alt='Imagen ilustrativa';
+          pic.src='assets/images/projects/'+a.picture;
+          full('small','Imagen ilustrativa');
+        }
+        if(a.kind==='Formación'){
+          full('h4',(a.course||'Formación')+' · Módulo '+a.title);
+          const progress=full('progress');
+          progress.setAttribute('aria-label','Progreso del módulo '+a.title);
+          progress.max=1+Number(!!a.material)+Number(!!a.question);
+          progress.value=Number(!!a.read)+Number(!!a.passed)+Number(!!a.hours);
+        }
+        if(a.place)full('p',a.place);
+        if(a.description)full('p',a.description);
+        if(a.video){
+          const video=full('a','Ver video en '+new URL(a.video).hostname);
+          video.href=a.video;video.rel='noreferrer';video.target='_blank';
+        }
+        if(a.question){
+          if(a.passed)full('p','Evaluación aprobada');
+          else {
+            const answer=input('eval'+a.id,a.question,'select');
+            answer.add(new Option('Selecciona una respuesta',''));
+            a.options.split('|').forEach((v,i)=>answer.add(new Option(v,i+1)));
+            button('Evaluar respuesta',()=>answer.reportValidity()&&act('evaluar',{actividad:a.id,respuesta:answer.value}));
+          }
+        }
+        if(a.joined && !a.hours && a.day>=today)
+          button('Cancelar inscripción',()=>confirm('¿Cancelar tu inscripción en '+a.title+'?')&&act('cancelar',{actividad:a.id}));
         full('p',a.day+' · '+a.kind+' · '+a.title+(a.joined?' · Inscripción registrada':'')+(a.hours?' · '+a.hours+' h':''));
         if(a.mode) full('p',a.mode+' · Cupos disponibles: '+a.remaining);
         if(a.material){
@@ -312,34 +545,63 @@
           link.download='certificado-'+a.certificate+'.txt';
           link.href='data:text/plain;charset=utf-8,'+encodeURIComponent(brands[program]+'\n'+proof.textContent+'\n'+a.day+'\n'+validation);
         }
-        rows.push({a,nodes:Array.from(form.children).slice(first)});
+        rows.push({a,entry});
       }
+      container=calendar;
       function filterCalendar(){
+        if(!filters.includes(currentView)) return;
+        const destination=views.get(currentView).page;
         let count=0;
-        for(const {a,nodes} of rows){
-          const visible=(!filterDay.value || a.day===filterDay.value) &&
+        const ordered=currentView==='Academia'?[...rows].sort((x,y)=>(x.a.course||'').localeCompare(y.a.course||'')):rows;
+        for(const {a,entry} of ordered){
+          const visible=currentView==='Academia'?a.kind==='Formación':currentView==='Certificados'?!!a.certificate:currentView==='Actividades'?true:(!filterDay.value || a.day===filterDay.value) &&
             [true,a.kind==='Formación',!!a.joined,!!a.certificate][filterKind.selectedIndex];
-          for(const node of nodes) node.style.display=visible?'':'none';
+          destination.append(entry); entry.hidden=!visible;
           if(visible) count++;
         }
+        destination.append(matches);
         matches.textContent=count?'Jornadas encontradas: '+count:'Sin jornadas para esta selección.';
       }
-      filterDay.onchange=filterKind.onchange=filterCalendar;
-      filterCalendar();
+      filterDay.onchange=()=>{syncMonth();filterCalendar();};
+      filterKind.onchange=filterCalendar;
+      updateAgenda=filterCalendar;
       share('Oportunidades de voluntariado en '+brands[program]);
-      for (const award of p.awards) share(award.kind+': '+award.title);
+      view('Reconocimientos');
+      if(!p.awards.length) full('p','Aquí verás los reconocimientos que obtengas.');
+      if(p.awards.length) full('h4','Tus reconocimientos');
+      for (const award of p.awards) {
+        full('p',award.kind+' · '+award.title).className='premio';
+        share(award.kind+': '+award.title);
+      }
+      if(p.manage || p.role==='Superadministrador') view('Gestión');
       if (p.manage) {
         full('h4','Administración · '+p.scope);
         const title=input('titulo','Título'), date=input('fecha','Fecha','date');
         const category=input('categoria','Categoría','select',['Actividad','Formación','Aporte','Coordinación']);
         const zone=input('zona','Ámbito territorial', 'text',[],false);
         zone.value=p.scope;
+        let publish;
+        if(is42){
+          const place=input('mapTown','Municipio de la jornada','select',[],false);
+          place.add(new Option('Usar ámbito indicado',''));
+          for(const [code,name] of Object.entries(catalog['76'].municipios)) place.add(new Option(name,code));
+          place.onchange=()=>{zone.value=place.value?'Colombia/76/'+place.value:p.scope;};
+          publish=input('publicarMapa','Mostrar título y fecha en el mapa de SOMOS 42','checkbox',[],false);
+        }
         const mode=input('modalidad','Modalidad','select',['Presencial','Virtual','Mixta']);
         const capacity=input('cupo','Cupos disponibles','number');
         capacity.min=1;
         const lesson=input('material','Contenido de formación o instrucciones del encuentro','textarea',[],false);
         lesson.maxLength=1800;
-        button('Crear jornada',()=>{if(capacity.reportValidity()) return act('crear',{modalidad:mode.value,cupo:capacity.value,material:lesson.value,titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value});});
+        const extra={};
+        for(const [name,label] of Object.entries({lugar:'Lugar público',descripcion:'Descripción breve',ruta:'Ruta de aprendizaje',video:'Video de YouTube o Vimeo',pregunta:'Pregunta de evaluación',opciones:'Opciones separadas por |',correcta:'Número de la opción correcta'}))
+          extra[name]=input(name,label,'text',[],false);
+        extra.imagen=input('imagen','Ilustración de referencia','select',[],false);
+        extra.imagen.add(new Option('Sin imagen',''));
+        for(const key of ['educativo','territorial','cooperacion','investigacion'])
+          extra.imagen.add(new Option(key,'proyecto-'+key+'-v2.webp'));
+        full('p','Cada formación es un módulo. Usa el mismo nombre de ruta para agrupar módulos. Si agregas una lectura o evaluación, se exigirá completarla antes de validar horas.');
+        button('Crear jornada',()=>{if(capacity.reportValidity()) return act('crear',{mapa:publish?.checked?'si':'no',...Object.fromEntries(Object.entries(extra).map(([k,v])=>[k,v.value])),modalidad:mode.value,cupo:capacity.value,material:lesson.value,titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value});});
         if (p.global) {
           const kind=input('clase','Distinción','select',['Medalla','Nivel','Reconocimiento']);
           const metric=input('metrica','Criterio','select',['Horas','Jornadas','Formación','Aporte','Coordinación']);
@@ -358,7 +620,7 @@
         }
       }
       if (p.role==='Superadministrador') {
-        const overview=await api('gestion');
+        const overview=management;
         full('h4','Administración central · permisos comunes a ambos programas');
         full('h4','Automatizaciones · '+brands[program]);
         for(const id of ['recordatorios','certificados','reconocimientos']){
@@ -383,21 +645,48 @@
         const ref=input('rebote','Referencia de devolución confirmada','text',[],false);
         button('Registrar rebote',()=>act('rebote',{id:ref.value}));
       }
-      const {items,networks}=await api('comunidad');
-      window.renderCommunity({items,networks,full,button,input,el,act,p,version});
+      const {items,networks}=feed;
+      const missions=view('Misiones');
+      if(is42) full('h4','RUTA 42');
+      if(!items.some(i=>i.kind==='Reto')) full('p','No hay misiones publicadas.');
+      const surveys=view('Encuestas');
+      if(!items.some(i=>i.kind==='Encuesta')) full('p','No hay encuestas publicadas.');
+      const wall=view('Mi comunidad');
+      full('p',is42?'Comunidad municipal · '+city:'Voluntariado social · '+city);
+      const go=kind=>{container=kind==='Reto'?missions:kind==='Encuesta'?surveys:wall;};
+      window.renderCommunity({items,networks,full,button,input,el,act,p,version,go,api,pending:feed.pending,openView});
+      window.renderMetas({...tools,view,home,missions});
+      if(is42) window.valleMap({...tools,view,catalog});
     }
+    view('Centro de ayuda');
+    full('p','Para cambiar de comunidad, elige el programa en la parte superior. Cada uno requiere su propia autorización. Si tu sesión caduca, vuelve a verificar tu correo.');
+    full('a','Escribir a voluntarios').href='mailto:voluntarios@corporacionnuevavozcolectiva.org';
+    view('Configuración y privacidad');
+    if(p.member) button('Invalidar mi QR y generar otro',()=>confirm('El QR anterior dejará de funcionar. ¿Continuar?')&&act('renovar',{}));
     full('h4','Privacidad y solicitudes');
     const policyLink = full('a','Política de tratamiento de datos');
     policyLink.href='politica-datos.html';
     policyLink.target='_blank';
+    function preference(label,enabled,save){
+      const toggle=button(label,save);
+      toggle.setAttribute('role','switch');
+      toggle.setAttribute('aria-checked',String(enabled));
+    }
     for(const [purpose,label] of Object.entries({promociones:'Comunicaciones promocionales',encuestas:'Invitaciones a encuestas'})){
       const enabled = p.preferences[purpose]===1;
-      button((enabled?'Revocar permiso para ':'Autorizar ')+label,()=>act('preferencia',{finalidad:purpose,acepto:enabled?'no':'si'}));
+      preference(label,enabled,()=>act('preferencia',{finalidad:purpose,acepto:enabled?'no':'si'}));
     }
-    button(p.privacy==='privado'?'Aceptar avisos de jornadas':'Desactivar avisos',()=>act('privacidad',{visibilidad:p.privacy==='privado'?'avisos de jornadas':'privado'}));
+    preference('Avisos de jornadas',p.privacy!=='privado',()=>act('privacidad',{visibilidad:p.privacy==='privado'?'avisos de jornadas':'privado'}));
     const type=input('tipo','Solicitud','select',['Rectificación','Supresión','Consulta','Revocación']);
     const detail=input('detalle','Detalle','textarea');
     button('Registrar solicitud',()=>act('solicitud',{tipo:type.value,detalle:detail.value}));
+    const more=button('Más',()=>{
+      const shown=menu.classList.toggle('expandido');
+      more.setAttribute('aria-expanded',String(shown));
+    });
+    more.className='mas';
+    menu.append(more);
+    openView(target,push);
     p.requests.forEach(r=>full('p',r.kind+' #'+r.id+' · '+r.status));
   }
   form.addEventListener('submit',e=>{
@@ -410,7 +699,11 @@
     version=(await api('estado')).version;
     if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
     ready=true;
-    start();
+    if(!contact && location.hash.startsWith('#voluntariado/')){
+      const {space,name}=route();
+      try { await panel(space,name); }
+      catch(e){ start(); status.textContent=e.status===401?'Verifica tu correo para volver a entrar.':e.message; }
+    } else start();
     form.hidden=false;
     form.style.removeProperty('display');
     if(fallback) fallback.style.display='none';

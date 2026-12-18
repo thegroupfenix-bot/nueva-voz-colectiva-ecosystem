@@ -1,0 +1,9 @@
+#voluntariado .meta-nivel {grid-column:1/-1;border-radius:18px;padding:18px;background:var(--nvc-cream);display:grid;gap:10px}
+#voluntariado .meta-nivel .btn,#voluntariado .meta-ficha .btn {justify-self:start}
+#voluntariado .meta-ficha span {display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-size:30px;color:white;background:var(--verde);box-shadow:0 0 0 4px var(--oro);margin:5px 5px 16px}
+#voluntariado .meta-ficha:nth-child(even) span {background:var(--azul)}
+#voluntariado .meta-fiesta {font-weight:bold;color:var(--verde)}
+@media(prefers-reduced-motion:no-preference){
+ #voluntariado .meta-fiesta {animation:metaEntrada .6s ease-out}
+ @keyframes metaEntrada {from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+}

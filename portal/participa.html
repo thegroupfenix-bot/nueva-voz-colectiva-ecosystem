@@ -26,41 +26,28 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="preload" as="image" href="assets/logo/nvc-logo-oficial.png" />
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&amp;family=Archivo:wght@400;500;600;700;800;900&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="css/tokens.css" />
 <link rel="stylesheet" href="css/base.css" />
 <link rel="stylesheet" href="css/layout.css" />
 <link rel="stylesheet" href="css/components.css" />
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://corporacionnuevavozcolectiva.org/"}, {"@type": "ListItem", "position": 2, "name": "Participa", "item": "https://corporacionnuevavozcolectiva.org/participa.html"}]}]}</script>
+<link rel="stylesheet" href="css/voluntariado.css" />
+<link rel="stylesheet" href="css/academia.css" />
+<link rel="stylesheet" href="css/metas.css" />
 </head>
 <body data-base="./" data-page="participa" data-screen-label="Participa">
 
 <header id="nvc-header"></header>
 
-<section class="page-hero" data-screen-label="Hero">
+<main>
+<section id="voluntariado" aria-labelledby="bienvenida">
   <div class="wrap">
-    <span class="eyebrow" style="color:var(--nvc-copper-soft)">Súmate</span>
-    <h1 style="margin-top:18px;">Participa</h1>
-    <p class="lead">Hay un lugar para ti en este ecosistema: como voluntario, líder territorial o aliado institucional.</p>
-    <div class="hero-actions"><a class="btn btn-primary" href="#voluntariado">Quiero participar</a></div>
-  </div>
-</section>
-
-<nav id="nvc-breadcrumb" class="nvc-breadcrumb" data-trail='[{"label":"Participa"}]' aria-label="Breadcrumb"></nav>
-
-
-<section id="formas-participar" data-screen-label="Formas de participar">
-  <div class="wrap">
-    <div class="grid g3">
-      <div class="card card-pad card-hover"><h3>Voluntariado</h3><p class="muted" style="font-size:14.5px;">Súmate a procesos territoriales activos.</p></div>
-      <div class="card card-pad card-hover"><h3>Liderazgo</h3><p class="muted" style="font-size:14.5px;">Postúlate a nuestros programas de formación.</p></div>
-      <div class="card card-pad card-hover"><h3>Alianzas</h3><p class="muted" style="font-size:14.5px;">Vincula a tu organización como aliado institucional.</p></div>
+    <div class="invita">
+      <span>Participa · Voluntariado gratuito</span>
+      <h1 id="bienvenida">Tu comunidad te espera.</h1>
+      <p>Ingresa tu correo electrónico e inicia el proceso para hacer parte de nuestra comunidad de voluntarios. Participa en actividades, conoce personas de tu territorio y contribuye al desarrollo de tu comunidad.</p>
     </div>
-  </div>
-</section>
-<section id="voluntariado" data-screen-label="Formulario">
-  <div class="wrap">
-    <div class="sec-head"><span class="eyebrow">Formulario</span><h2 style="margin-top:16px;">Cuéntanos cómo quieres participar</h2></div>
     <div id="canal-publico" class="card card-pad" style="max-width:820px">
       <h3>Voluntariado en tu territorio</h3>
       <p>Consulta tu municipio. La selección solo se usa en este dispositivo y no constituye una inscripción.</p>
@@ -78,18 +65,35 @@
       <button type="button" class="btn btn-secondary" disabled>Registro temporalmente no disponible</button>
       <a class="btn btn-primary" href="mailto:voluntarios@corporacionnuevavozcolectiva.org">Consultar por correo</a>
     </div>
-    <form hidden class="grid g2" style="display:none;max-width:820px;" id="solicitudes" method="post" action="solicitudes.php" data-kind="participa">
+    <form hidden class="grid g2" style="display:none;" id="solicitudes" method="post" action="solicitudes.php" data-kind="participa">
       <p role="status">Se requiere JavaScript para usar el formulario.</p>
     </form>
   </div>
 </section>
 
+<nav id="nvc-breadcrumb" class="nvc-breadcrumb" data-trail='[{"label":"Participa"}]' aria-label="Breadcrumb"></nav>
+
+
+<section id="formas-participar" data-screen-label="Formas de participar">
+  <div class="wrap">
+    <div class="grid g3">
+      <div class="card card-pad card-hover"><h3>Voluntariado</h3><p class="muted" style="font-size:14.5px;">Súmate a procesos territoriales activos.</p></div>
+      <div class="card card-pad card-hover"><h3>Liderazgo</h3><p class="muted" style="font-size:14.5px;">Postúlate a nuestros programas de formación.</p></div>
+      <div class="card card-pad card-hover"><h3>Alianzas</h3><p class="muted" style="font-size:14.5px;">Vincula a tu organización como aliado institucional.</p></div>
+    </div>
+  </div>
+</section>
+</main>
 <p class="wrap"><a href="politica-datos.html">Política de tratamiento de datos personales</a></p>
 <footer id="nvc-footer"></footer>
 <script src="js/nav.js"></script>
 <script src="js/territorios.js" defer></script>
 <script src="js/qrcode.js" defer></script>
-<script src="js/comunidad.js" defer></script>
-<script src="js/solicitudes.js?v=3" defer></script>
+<script src="js/academia.js" defer></script>
+<script src="js/metas.js" defer></script>
+<script src="js/mapa.js" defer></script>
+<script src="js/perfil.js" defer></script>
+<script src="js/comunidad.js?v=3" defer></script>
+<script src="js/solicitudes.js?v=4" defer></script>
 </body>
 </html>

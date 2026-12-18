@@ -1,0 +1,7 @@
+#voluntariado .mes>div{display:flex;align-items:center;justify-content:space-between}
+#voluntariado .mes .dias{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px;margin:10px 0}
+#voluntariado .mes button{border:0;background:var(--nvc-cream);border-radius:9px;min-height:44px;font:inherit;color:var(--azul);padding:5px}
+#voluntariado .mes .jornada{background:var(--verde);color:white}
+#voluntariado .mes [aria-pressed=true]{outline:3px solid var(--oro)}
+#voluntariado .vista .actividad img.portada{width:100%;height:160px;object-fit:cover;border-radius:14px}
+#voluntariado .vista .actividad .btn{margin-right:6px;text-transform:none}
