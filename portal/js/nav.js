@@ -306,6 +306,7 @@
           {label:'Impacto', href:'impacto.html'},
           {label:'Transparencia', href:'transparencia.html'},
           {label:'Política de tratamiento de datos', href:'politica-datos.html'},
+          {label:'Administradores', href:'administracion.html'},
           {label:'Información jurídica', href:'transparencia.html#identidad-juridica'},
           {label:'Sala de Prensa', href:'sala-de-prensa.html'},
         ]},

@@ -42,7 +42,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  fs.writeFileSync(mailer,source);
  php=spawn(bin,['-n','-d','extension_dir='+path.join(path.dirname(bin),'ext'),'-d','extension=fileinfo','-d','extension=gd','-d','extension=pdo_sqlite','-d','extension=openssl','-d','openssl.cafile='+cert,'-S','127.0.0.1:'+port,'-t',root],{env:{...process.env,NVC_PRIVATE:tmp,NVC_FROM:'test@example.invalid',NVC_TO:'inbox@example.invalid',NVC_POLICY_SHA256:require('crypto').createHash('sha256').update(policy).digest('hex')}});
  php.stderr.on('data',d=>{if(/error|warning/i.test(d))console.log(String(d).slice(0,300))});
- browser=await chromium.launch({channel:'chrome',headless:true});
+ browser=await chromium.launch({channel:'chrome',headless:true,args:['--host-resolver-rules=MAP localhost 127.0.0.1']});
  const page=await browser.newPage({viewport:{width:390,height:844}});
  page.setDefaultTimeout(4000);
  const errors=[];
@@ -83,12 +83,14 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert((await submit()).notified);
  const login=async (email,existing=true)=>{
   await page.goto(url+'participa.html');
+  const adminEntry=existing && email==='one@example.invalid';
+  if(adminEntry) await page.locator('.invita a[href="administracion.html"]').click();
   await page.locator('#correo').waitFor();
   if(email==='one@example.invalid'){
     await page.screenshot({path:'vista-registro.png'});
 
   }
-  if(existing) await page.locator('.modos button').first().click();
+  if(existing && !adminEntry) await page.locator('.modos button').first().click();
   await fill({correo:email});
   if(!existing){await page.check('#adulto');await page.check('#consentimiento');}
   else assert.equal(await page.locator('#adulto').count(),0);
@@ -137,6 +139,9 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   return result.received;
  }
  const one=await register('one@example.invalid',false);
+ await page.goto(url+'administracion.html');
+ await page.getByText('Acceso restringido',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-key="Direcci�n"]').count(),0);
  db=new DatabaseSync(path.join(tmp,'voluntariado.sqlite'));
  db.prepare("UPDATE users SET role='Superadministrador' WHERE id=?").run(one);
  async function call(accion,data={},expected=200){
@@ -176,7 +181,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert(await login('one@example.invalid'));
  assert.equal((await call('gestion')).roles.length,2);
  db.prepare('DELETE FROM limits WHERE id=?').run(require('crypto').createHash('sha256').update('ip:127.0.0.1').digest('hex'));
- await page.locator('[data-key="Dirección"]').click();
+ await page.locator('[data-view="Dirección"]').waitFor();
  const upload=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},multipart:{accion:'cmsArchivo',programa:'nvc',derechos:'si',nombre:'prueba.png',archivo:{name:'prueba.png',mimeType:'image/png',buffer:fs.readFileSync('portal/assets/icons/icon-192x192.png')}}});
  assert(upload.ok(),await upload.text());
  assert.equal((await call('cmsBiblioteca')).items.length,1);

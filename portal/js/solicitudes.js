@@ -1,6 +1,7 @@
 (() => {
   const form = document.querySelector('#solicitudes');
   const fallback=document.getElementById('canal-publico');
+  const adminEntry = form.hasAttribute('data-admin');
   const contact = form.dataset.kind === 'contacto';
   const status = form.querySelector('[role=status]');
   status.style.gridColumn = '1/-1';
@@ -106,12 +107,13 @@
   }
   const sessionChanged=active=>window.dispatchEvent(new CustomEvent('nvc-session',{detail:active}));
   function start(login=!contact && location.hash==='#ingreso',saved='') {
+    if(adminEntry) login=true;
     clear();
     if (contact) input('nombre','Nombre');
     else {
       currentView='Inicio';program='nvc';
-      const modes=full('div');modes.className='modos';
-      for(const mode of [true,false]){
+      const modes=adminEntry?null:full('div');if(modes) modes.className='modos';
+      for(const mode of adminEntry?[]:[true,false]){
         const tab=button(mode?'Iniciar sesión':'Registrarme',()=>{
           history.replaceState(null,'',mode?'#ingreso':'#voluntariado');
           start(mode,form.elements.correo.value);
@@ -142,13 +144,13 @@
       clear();
       if(!login) stage(1);
       full('h2','Revisa tu correo');
-      full('p',login?'Si hay una cuenta con ese correo, recibirás el código. Revisa la carpeta de spam o selecciona Registrarme si eres nuevo.':'Enviamos un código a '+email+'. Si no lo ves, revisa la carpeta de spam.');
+      full('p',adminEntry?'Si la cuenta existe, recibirás un código. Revisa también el correo no deseado.':login?'Si hay una cuenta con ese correo, recibirás el código. Revisa la carpeta de spam o selecciona Registrarme si eres nuevo.':'Enviamos un código a '+email+'. Si no lo ves, revisa la carpeta de spam.');
       const codeField=input('codigo','Código de ocho cifras','text');
       Object.assign(codeField,{autocomplete:'one-time-code',inputMode:'numeric',pattern:'[0-9]{8}',maxLength:8});
       codeField.focus();
       button('Verificar correo');
       button('Volver o solicitar otro código',()=>start(login,email));
-      if(login) button('Registrarme',()=>start(false,email));
+      if(login && !adminEntry) button('Registrarme',()=>start(false,email));
       step = async code => {
         const result = await api('verificar',{...code,correo:email});
         if (!result.verified) throw new Error('Correo sin verificar.');
@@ -337,6 +339,17 @@
     let p, feed, management;
     try {
       p=await api('panel');
+      if(adminEntry){
+        if(!p.manage || !p.member){
+          clear();
+          full('h2','Acceso restringido');
+          full('p','Tu cuenta no tiene permisos administrativos en este programa.');
+          full('a','Ir a mi portal').href='participa.html#ingreso';
+          button('Cerrar sesión',logout);
+          return;
+        }
+        if(!location.hash.startsWith('#voluntariado/')) target=p.global?'Dirección':'Gestión';
+      }
       if(!catalog) catalog=(await api('territorios')).catalog;
       if(p.member) feed=await api('comunidad');
       if(p.member && p.role==='Superadministrador') management=await api('gestion');
