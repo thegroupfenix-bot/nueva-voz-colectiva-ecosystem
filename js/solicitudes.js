@@ -104,56 +104,62 @@
       if(i===index) li.setAttribute('aria-current','step');
     });
   }
-  function start() {
-
+  const sessionChanged=active=>window.dispatchEvent(new CustomEvent('nvc-session',{detail:active}));
+  function start(login=!contact && location.hash==='#ingreso',saved='') {
     clear();
     if (contact) input('nombre','Nombre');
     else {
-      stage(0);
-      currentView = 'Inicio';
-      program = 'nvc';
-      full('h2','Únete a la comunidad');
-      full('p','El registro es gratuito. Te enviaremos un código para verificar tu correo.');
+      currentView='Inicio';program='nvc';
+      const modes=full('div');modes.className='modos';
+      for(const mode of [true,false]){
+        const tab=button(mode?'Iniciar sesión':'Registrarme',()=>{
+          history.replaceState(null,'',mode?'#ingreso':'#voluntariado');
+          start(mode,form.elements.correo.value);
+          form.elements.correo.focus();
+        });
+        tab.setAttribute('aria-pressed',String(mode===login));
+        modes.append(tab);
+      }
+      if(!login)stage(0);
+      full('h2',login?'Entra a tu cuenta':'Únete a la comunidad');
+      full('p',login?'Escribe el correo con el que te registraste. Te enviaremos un código de acceso.':'El registro es gratuito. Te enviaremos un código para verificar tu correo.');
     }
-    input('correo','Correo electrónico','email').autocomplete = 'email';
-    if (contact) {
+    const address=input('correo','Correo electrónico','email');
+    address.autocomplete='email';address.value=saved;
+    if(contact){
       input('asunto','Asunto','select',['Consulta general','Prensa','Cooperación','Programas']);
       input('mensaje','Mensaje','textarea');
     }
-    consent();
-    const primary = button(contact ? 'Enviar mensaje' : 'QUIERO SER VOLUNTARIO');
-    primary.disabled = !ready;
-    let login = false;
-    if (!contact) {
-      const toggle = button('YA TENGO UNA CUENTA',()=>{
-        login = !login;
-        form.querySelector('h2').textContent = login ? 'Entra a tu cuenta' : 'Únete a la comunidad';
-        form.querySelector('h2 + p').textContent = login ? 'Usa el correo con el que te registraste. Recibirás un código de acceso.' : 'El registro es gratuito. Te enviaremos un código para verificar tu correo.';
-        primary.textContent = login ? 'RECIBIR CÓDIGO DE ACCESO' : 'QUIERO SER VOLUNTARIO';
-        toggle.textContent = login ? 'QUIERO SER VOLUNTARIO' : 'YA TENGO UNA CUENTA';
-        form.elements.correo.focus();
-      });
-      toggle.className='btn btn-secondary';
-    }
+    if(!login) consent();
+    button(contact?'Enviar mensaje':login?'Recibir código de acceso':'Quiero ser voluntario').disabled=!ready;
     if (!ready) status.textContent = 'Servicio pendiente de habilitación. No se enviarán datos.';
     step = async values => {
       if (!ready) return;
       if (contact) return receipt(await api('contacto',values));
-      if (!(await api('codigo',values)).sent) throw new Error('Envío sin confirmar.');
+      const answer=await api('codigo',login?{...values,modo:'ingreso'}:values);
+      if (!(login?answer.requested:answer.sent)) throw new Error('Envío sin confirmar.');
       email = values.correo;
       clear();
-      stage(1);
+      if(!login) stage(1);
       full('h2','Revisa tu correo');
-      full('p','Enviamos un código a '+email+'. Si no lo ves, revisa la carpeta de spam.');
+      full('p',login?'Si hay una cuenta con ese correo, recibirás el código. Revisa la carpeta de spam o selecciona Registrarme si eres nuevo.':'Enviamos un código a '+email+'. Si no lo ves, revisa la carpeta de spam.');
       const codeField=input('codigo','Código de ocho cifras','text');
       Object.assign(codeField,{autocomplete:'one-time-code',inputMode:'numeric',pattern:'[0-9]{8}',maxLength:8});
       codeField.focus();
       button('Verificar correo');
-      button('Volver o solicitar otro código',start);
+      button('Volver o solicitar otro código',()=>start(login,email));
+      if(login) button('Registrarme',()=>start(false,email));
       step = async code => {
         const result = await api('verificar',{...code,correo:email});
         if (!result.verified) throw new Error('Correo sin verificar.');
+        if(result.renew){
+          clear();full('h2','Actualiza tu autorización');
+          consent();button('Aceptar y continuar');
+          step=async data=>{if((await api('actualizarPolitica',data)).ok) await panel();};
+          return;
+        }
         if (result.exists) return panel();
+        if(login) return start(false,email);
         await loadRegistration();
       };
     };
@@ -279,6 +285,7 @@
   }
   async function logout() {
     await api('salir');
+    sessionChanged(false);
     email = null; navigate=null;
     history.replaceState(null,'','#voluntariado');
     start();
@@ -312,6 +319,12 @@
     const [,space,name]=location.hash.split('/');
     return {space:space==='42'?'42':'nvc',name:decodeURIComponentSafe(name)};
   }
+  window.addEventListener('hashchange',()=>{
+    if(!contact && ready && !busy && !navigate && location.hash==='#ingreso') start(true);
+    if(!contact && ready && !busy && !navigate && location.hash.startsWith('#voluntariado/')) {
+      const {space,name}=route();run(()=>panel(space,name));
+    }
+  });
   window.addEventListener('popstate',()=>{
     if (!navigate || busy) return;
     const {space,name}=route();
@@ -328,7 +341,7 @@
       if(p.member) feed=await api('comunidad');
       if(p.member && p.role==='Superadministrador') management=await api('gestion');
     } catch(e) {program=old; throw e;}
-    email=p.email;
+    email=p.email;sessionChanged(true);
 
     clear();
     form.closest('#voluntariado').dataset.mode='panel';
@@ -699,7 +712,7 @@
     version=(await api('estado')).version;
     if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
     ready=true;
-    if(!contact && location.hash.startsWith('#voluntariado/')){
+    if(!contact && (location.hash.startsWith('#voluntariado/') || (await api('sesion').catch(()=>({active:false}))).active)){
       const {space,name}=route();
       try { await panel(space,name); }
       catch(e){ start(); status.textContent=e.status===401?'Verifica tu correo para volver a entrar.':e.message; }

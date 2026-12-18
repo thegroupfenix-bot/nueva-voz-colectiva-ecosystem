@@ -164,6 +164,60 @@
   function base(){ return document.body.getAttribute('data-base') || './'; }
   function url(href){ return base() + href; }
 
+  const sessionStyle=document.createElement('link');
+  sessionStyle.rel='stylesheet';
+  sessionStyle.href=new URL('css/navegacion.css',appRoot).href;
+  document.head.append(sessionStyle);
+
+  function setupSession(mount) {
+    const login=mount.querySelector('.nvc-login');
+    const account=mount.querySelector('.nvc-account');
+    const logout=account.querySelector('button');
+    let revision=0;
+    function display(active){
+      revision++;
+      login.textContent=active?'MI PORTAL':'Iniciar sesión';
+      login.href=url(active?'participa.html#voluntariado/nvc/Inicio':'participa.html#ingreso');
+      account.hidden=!active;
+      account.open=false;
+      if(active) account.querySelector('a').href=url('participa.html#voluntariado/nvc/Mi%20perfil');
+      else account.querySelector('a').removeAttribute('href');
+    }
+    async function post(accion){
+      const res=await fetch(new URL('solicitudes.php',appRoot),{
+        method:'POST',cache:'no-store',headers:{'X-NVC':'1'},body:new URLSearchParams({accion})
+      });
+      if(!res.ok) throw new Error();
+      return res.json();
+    }
+    async function refresh(){
+      const check=++revision;
+      try {
+        const data=await post('sesion');
+        if(check===revision) display(data.active===true);
+      } catch { /* La entrada sigue disponible si falla la consulta. */ }
+    }
+    window.addEventListener('nvc-session',e=>display(e.detail===true));
+    window.addEventListener('pageshow',e=>{if(e.persisted) refresh();});
+    document.addEventListener('click',e=>{if(!account.contains(e.target)) account.open=false;});
+    account.addEventListener('keydown',e=>{
+      if(e.key==='Escape'){account.open=false;account.querySelector('summary').focus();}
+    });
+    logout.onclick=async()=>{
+      logout.disabled=true;
+      try {
+        if(!(await post('salir')).ok) throw new Error();
+        display(false);
+        if(location.hash.startsWith('#voluntariado/')) history.replaceState(null,'','#ingreso');
+        location.reload();
+      } catch {
+        account.querySelector('[role=status]').textContent='No se confirmó el cierre. Inténtalo de nuevo.';
+        logout.disabled=false;
+      }
+    };
+    if(location.protocol.startsWith('http')) refresh();
+  }
+
   function renderHeader(){
     const mount = document.getElementById('nvc-header');
     if(!mount) return;
@@ -206,10 +260,16 @@
         <div class="nvc-actions">
           <div class="lang-switch"><button class="active">ES</button><button>EN</button></div>
           <a class="btn btn-primary btn-sm" href="${url('participa.html')}">Participa</a>
+          <a class="nvc-login" href="${url('participa.html#ingreso')}">Iniciar sesión</a>
+          <details class="nvc-account" hidden>
+            <summary aria-label="Opciones de mi cuenta">▾</summary>
+            <div><a>Mi cuenta</a><button type="button">Cerrar sesión</button><span role="status"></span></div>
+          </details>
           <button class="nvc-burger" aria-label="Abrir menú" id="nvc-burger-btn"><span></span></button>
         </div>
       </div>`;
 
+    setupSession(mount);
     // drawer
     const drawer = document.createElement('div');
     drawer.className = 'nvc-drawer';
@@ -245,6 +305,7 @@
           {label:'Quiénes Somos', href:'quienes-somos.html'},
           {label:'Impacto', href:'impacto.html'},
           {label:'Transparencia', href:'transparencia.html'},
+          {label:'Política de tratamiento de datos', href:'politica-datos.html'},
           {label:'Información jurídica', href:'transparencia.html#identidad-juridica'},
           {label:'Sala de Prensa', href:'sala-de-prensa.html'},
         ]},
