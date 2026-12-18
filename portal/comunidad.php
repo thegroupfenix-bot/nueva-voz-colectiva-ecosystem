@@ -39,13 +39,20 @@ $global=in_array($role,['Superadministrador','Administrador institucional'],true
 $scope=$global?'':$user['scope'];
 $manage=$global || ($scope!=='' && in_array($role,['Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades'],true));
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
+$db->exec("CREATE TABLE IF NOT EXISTS schedules(activity INTEGER PRIMARY KEY REFERENCES activities ON DELETE CASCADE,starts TEXT,lead TEXT,release TEXT)");
+if ($member) {
+    if ($action==='direccion') require __DIR__.'/direccion.php';
+    if (str_starts_with($action,'cms')) require __DIR__.'/centro.php';
+    if (str_starts_with($action,'red')) require __DIR__.'/red.php';
+    if (str_starts_with($action,'concurso')) require __DIR__.'/concursos.php';
+}
 $goals=require __DIR__.'/metas.php';
 if ($member && $action==='mapa') require __DIR__.'/mapa.php';
 if ($member && in_array($action,['panel','renovar'],true)) require __DIR__.'/credenciales.php';
 if ($action==='panel') {
     $events=[];$awards=[];$progress=[];
     if ($member) {
-        $events=queryDb('SELECT a.*,t.user IS NOT NULL AS joined,t.hours,t.certificate FROM activities a LEFT JOIN attendance t ON a.id=t.activity AND t.user=? WHERE brand=? AND scope IN (?,?,?,?,?) ORDER BY day',[$id,$brand,...$zones])->fetchAll();
+        $events=queryDb('SELECT a.*,s.starts,s.lead,t.user IS NOT NULL AS joined,t.hours,t.certificate FROM activities a LEFT JOIN schedules s ON a.id=s.activity LEFT JOIN attendance t ON a.id=t.activity AND t.user=? WHERE brand=? AND scope IN (?,?,?,?,?) AND (s.release IS NULL OR s.release<=?) ORDER BY day,starts',[$id,$brand,...$zones,gmdate('Y-m-d',time()-18000)])->fetchAll();
         $metrics=array_fill_keys(['Horas','Jornadas','Formación','Aporte','Coordinación'],0);
         foreach ($events as $event) if ($event['hours']!==null) {
             $metrics['Horas']+=$event['hours'];
@@ -83,7 +90,7 @@ if (in_array($action,['estudiar','leido','cancelar','evaluar'],true)) require __
 $db->beginTransaction();
 if ($action==='inscribir') {
     $target=field('actividad');
-    $event=queryDb('SELECT * FROM activities WHERE id=? AND brand=?',[$target,$brand])->fetch();
+    $event=queryDb('SELECT * FROM activities WHERE id=? AND brand=? AND NOT EXISTS(SELECT 1 FROM schedules WHERE activity=activities.id AND release>?)',[$target,$brand,gmdate('Y-m-d',time()-18000)])->fetch();
     if (!$event || $event['day']<gmdate('Y-m-d',time()-18000) || !in_array($event['scope'],$zones,true)) fail('Jornada no disponible.',403);
     require __DIR__.'/agenda-privada.php';
     if (!queryDb('INSERT OR IGNORE INTO attendance(activity,user) VALUES(?,?)',[$event['id'],$id])->rowCount()) fail('Ya estás inscrito.',409);
@@ -93,8 +100,18 @@ if ($action==='inscribir') {
         $zone=field('zona',500,true);
         $day=field('fecha');
         if (!$allowed($zone) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day) || date('Y-m-d',strtotime($day)?:0)!==$day) fail('Revisa zona y fecha.');
+        $weekly=field('semanas',2,true) ?: '1';
+        $time=field('hora',5,true);
+        $lead=field('responsable',100,true);
+        $release=field('publicacion',10,true);
+        if (!ctype_digit($weekly) || $weekly<1 || $weekly>52 || ($time && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D',$time))) fail('Revisa la hora y la frecuencia.');
+        if ($release && ($release>$day || date('Y-m-d',strtotime($release)?:0)!==$release)) fail('Revisa la fecha de publicación.');
+        $initial=$day;
+        for ($week=0;$week<(int)$weekly;$week++){
+        $day=gmdate('Y-m-d',strtotime($initial.' UTC +'.$week.' weeks'));
         queryDb('INSERT INTO activities(brand,title,day,scope,kind) VALUES(?,?,?,?,?)',[$brand,field('titulo'),$day,$zone,choice('categoria',['Actividad','Formación','Aporte','Coordinación'])]);
         $target=$db->lastInsertId();
+        queryDb('INSERT INTO schedules VALUES(?,?,?,?)',[$target,$time,$lead,$release]);
         if ($brand==='42' && field('mapa',2,true)==='si') {
             $coords=json_decode(file_get_contents(__DIR__.'/valle.json'),true);
             if (!preg_match('~^Colombia/76/(76[0-9]{3})$~D',$zone,$parts) || !isset($coords[$parts[1]])) fail('Selecciona un municipio del Valle.');
@@ -102,6 +119,8 @@ if ($action==='inscribir') {
             queryDb('INSERT INTO municipal_public VALUES(?)',[$target]);
         }
         require __DIR__.'/agenda-privada.php';
+        if($week+1<(int)$weekly)queryDb('INSERT INTO audit(actor,action,target) VALUES(?,?,?)',[$id,$action,$brand.'/'.$target]);
+        }
     } elseif ($action==='regla' && $global) {
         $min=field('minimo',6);
         if (!ctype_digit($min) || (int)$min<1) fail('Umbral inválido.');

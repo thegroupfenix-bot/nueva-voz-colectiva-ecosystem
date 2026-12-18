@@ -40,7 +40,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  const source=fs.readFileSync(mailer,'utf8').replace('smtp.hostinger.com','127.0.0.1').replace('Port=465','Port='+smtp.address().port);
  assert(!source.includes('smtp.hostinger.com') && source.includes('127.0.0.1'));
  fs.writeFileSync(mailer,source);
- php=spawn(bin,['-n','-d','extension_dir='+path.join(path.dirname(bin),'ext'),'-d','extension=gd','-d','extension=pdo_sqlite','-d','extension=openssl','-d','openssl.cafile='+cert,'-S','127.0.0.1:'+port,'-t',root],{env:{...process.env,NVC_PRIVATE:tmp,NVC_FROM:'test@example.invalid',NVC_TO:'inbox@example.invalid',NVC_POLICY_SHA256:require('crypto').createHash('sha256').update(policy).digest('hex')}});
+ php=spawn(bin,['-n','-d','extension_dir='+path.join(path.dirname(bin),'ext'),'-d','extension=fileinfo','-d','extension=gd','-d','extension=pdo_sqlite','-d','extension=openssl','-d','openssl.cafile='+cert,'-S','127.0.0.1:'+port,'-t',root],{env:{...process.env,NVC_PRIVATE:tmp,NVC_FROM:'test@example.invalid',NVC_TO:'inbox@example.invalid',NVC_POLICY_SHA256:require('crypto').createHash('sha256').update(policy).digest('hex')}});
  php.stderr.on('data',d=>{if(/error|warning/i.test(d))console.log(String(d).slice(0,300))});
  browser=await chromium.launch({channel:'chrome',headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844}});
@@ -156,6 +156,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  const two=await register('two@example.invalid',true);
  await join();
  await call('gestion',{},403);
+ await call('direccion',{},403);
+ await call('cmsLista',{},403);
  await call('crear',{},403);
  const items=(await call('comunidad')).items;
  assert.equal(items.length,2);
@@ -173,12 +175,40 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await call('salir');
  assert(await login('one@example.invalid'));
  assert.equal((await call('gestion')).roles.length,2);
+ db.prepare('DELETE FROM limits WHERE id=?').run(require('crypto').createHash('sha256').update('ip:127.0.0.1').digest('hex'));
+ await page.locator('[data-key="Dirección"]').click();
+ const upload=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},multipart:{accion:'cmsArchivo',programa:'nvc',derechos:'si',nombre:'prueba.png',archivo:{name:'prueba.png',mimeType:'image/png',buffer:fs.readFileSync('portal/assets/icons/icon-192x192.png')}}});
+ assert(upload.ok(),await upload.text());
+ assert.equal((await call('cmsBiblioteca')).items.length,1);
+ const article={titulo:'Ejemplo',detalle:'Prueba territorial',publicar:'1',tipo:'Noticias',datos:JSON.stringify({programs:['nvc'],zones:['M76834'],assets:[]})};
+ await call('cmsGuardar',article);
+ assert.equal((await call('cmsNoticias')).items.length,1);
+ await page.getByText('Consultar indicadores',{exact:true}).click();
+ await page.getByText('Descargar informe CSV',{exact:true}).waitFor();
+ assert.equal((await call('direccion')).metrics.vinculaciones,2);
+ assert.equal((await call('direccion',{ciudad:'76834'})).restricted,true);
+ await page.screenshot({path:'vista-direccion.png',animations:'disabled'});
+ await page.locator('[data-key="Contenidos"]').click();
+ await page.locator('[data-view="Contenidos"] input[type=file]').waitFor({state:'attached'});
+ await page.screenshot({path:'vista-contenidos.png',animations:'disabled'});
+ for(const [name,action,file] of [['Concursos','concursoLista','concursos'],['Mi red comunitaria','red','red'],['Noticias','cmsNoticias','noticias']]){
+   const response=page.waitForResponse(r=>r.url().endsWith('solicitudes.php')&&r.request().postData()?.includes(action),{timeout:6000});
+   await page.locator('[data-key="'+name+'"]').click();
+   const answer=await response;assert(answer.ok(),name+' '+answer.status());
+   await page.screenshot({path:'vista-'+file+'.png',animations:'disabled'});
+ }
+ await page.locator('[data-key="Inicio"]').click();
+ await call('crear',{titulo:'Serie',fecha:'2099-01-01',publicacion:'2098-12-01',semanas:'2',hora:'09:00',cupo:'10',modalidad:'Virtual',categoria:'Actividad',zona:''});
+ assert.equal(db.prepare("SELECT count(*) n FROM activities WHERE title='Serie'").get().n,2);
+ assert(!(await call('panel')).events.some(e=>e.title==='Serie'));
  await call('asignar',{id:two,rol:'Coordinador municipal',zona:'Colombia/76/76834'});
  const ref={actividad:'1',voluntario:two,horas:'2'};
  await call('validar',ref);await call('certificar',ref);
  assert.equal((await call('panel')).events[0].certificate,null);
  await call('salir');
  assert(await login('two@example.invalid'));
+ assert.equal((await call('cmsNoticias')).items.length,0);
+ await call('cmsGuardar',{},403);
  await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76001',categoria:'Formación'},422);
  await call('crear',{titulo:'Prueba',fecha,zona:'Colombia/76/76834',categoria:'Formación'});
  // Isolate UI tests from the preceding multi-user IP quota in the disposable database.
