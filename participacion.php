@@ -4,6 +4,9 @@ $db->exec(<<<'SQL'
 CREATE TABLE IF NOT EXISTS initiatives(
  id INTEGER PRIMARY KEY,brand TEXT,scope TEXT,kind TEXT,title TEXT,details TEXT,
  start TEXT,end TEXT,author TEXT,state TEXT,settings TEXT,parent INTEGER);
+CREATE TABLE IF NOT EXISTS wall_media(initiative INTEGER PRIMARY KEY,jpeg TEXT);
+CREATE TABLE IF NOT EXISTS wall_flags(initiative INTEGER,user TEXT,reason TEXT,PRIMARY KEY(initiative,user));
+CREATE TABLE IF NOT EXISTS wall_likes(initiative INTEGER,user TEXT,PRIMARY KEY(initiative,user));
 CREATE TABLE IF NOT EXISTS participation(
  initiative INTEGER,user TEXT,PRIMARY KEY(initiative,user));
 CREATE TABLE IF NOT EXISTS totals(
@@ -21,7 +24,14 @@ if ($action==='comunidad') {
         $mod=$allowed($row['scope']);
         if (!$mod && (!$visible($row) || $row['state']!=='visible' || $row['start']>$today)) continue;
         $key=$row['id'];
-        $row['moderate']=$mod;
+        if (!$mod && $row['parent'] && !queryDb("SELECT 1 FROM initiatives WHERE id=? AND brand=? AND state='visible'",[$row['parent'],$brand])->fetchColumn()) continue;
+        $row['moderate']=$mod && $row['author']!==$id;
+        $row['mine']=$row['author']===$id;
+        $row['media']=(bool)queryDb('SELECT 1 FROM wall_media WHERE initiative=?',[$key])->fetchColumn();
+        $row['liked']=(bool)queryDb('SELECT 1 FROM wall_likes WHERE initiative=? AND user=?',[$key,$id])->fetchColumn();
+        $row['likes']=queryDb('SELECT count(*) FROM wall_likes WHERE initiative=?',[$key])->fetchColumn();
+        $row['flagged']=(bool)queryDb('SELECT 1 FROM wall_flags WHERE initiative=? AND user=?',[$key,$id])->fetchColumn();
+        if ($row['moderate']) $row['flags']=queryDb('SELECT DISTINCT reason FROM wall_flags WHERE initiative=?',[$key])->fetchAll(PDO::FETCH_COLUMN);
         $row['active']=$visible($row) && $row['state']==='visible' && $row['start']<=$today && $row['end']>=$today;
         $row['joined']=(bool)queryDb('SELECT 1 FROM participation WHERE initiative=? AND user=?',[$key,$id])->fetchColumn();
         $row['settings']=json_decode($row['settings'],true);
@@ -38,7 +48,8 @@ if ($action==='comunidad') {
         unset($row['author'],$row['scope']);
         $rows[]=$row;
     }
-    respond(['items'=>$rows,'networks'=>array_keys($networks)]);
+    $pending=queryDb("SELECT id,title,state FROM initiatives WHERE brand=? AND author=? AND state!='visible' ORDER BY id DESC",[$brand,$id])->fetchAll();
+    respond(['pending'=>$pending,'items'=>$rows,'networks'=>array_keys($networks)]);
 }
 $db->beginTransaction();
 if ($action==='proponer') {
@@ -76,13 +87,51 @@ if ($action==='proponer') {
     queryDb('INSERT INTO initiatives(brand,scope,kind,title,details,start,end,author,state,settings,parent) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
         [$brand,$scopeInput,$kind,field('titulo'),field('detalle',1000),$start,$end,$id,$official?'visible':'pendiente',json_encode($settings),$parent]);
     $key=$db->lastInsertId();
+    if (isset($_POST['imagen'])) {
+        if ($official || $parent || field('acepto')!=='si' || field('version')!==$version) fail('Confirma los permisos de publicación.');
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) fail('Las fotografías requieren GD.',503);
+        $raw=$_POST['imagen'];
+        if (!is_string($raw) || strlen($raw)>340000) fail('Foto demasiado grande.');
+        $bytes=base64_decode($raw,true);
+        $size=$bytes ? @getimagesizefromstring($bytes) : false;
+        if (!$size || $size[2]!==IMAGETYPE_JPEG || max($size[0],$size[1])>1280) fail('Foto no válida.');
+        $img=@imagecreatefromstring($bytes);
+        if (!$img) fail('Foto dañada.');
+        ob_start();
+        $ok=imagejpeg($img,null,82);
+        $clean=ob_get_clean();
+        if (!$ok || !$clean || strlen($clean)>300000) fail('Reduce el tamaño de la foto.');
+        queryDb('INSERT INTO wall_media VALUES(?,?)',[$key,base64_encode($clean)]);
+        queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[$id,'muro/'.$key,$version]);
+    }
 } else {
     $key=field('id');
     $item=queryDb('SELECT * FROM initiatives WHERE id=? AND brand=?',[$key,$brand])->fetch();
     if (!$item) fail('Elemento no disponible.',404);
     if ($action==='moderar') {
         if (!$allowed($item['scope']) || $item['author']===$id) fail('Se requiere otro moderador autorizado.',403);
+        queryDb('DELETE FROM wall_flags WHERE initiative=?',[$key]);
         queryDb('UPDATE initiatives SET state=? WHERE id=?',[choice('estado',['visible','retirado']),$key]);
+    } elseif ($action==='responder' && isset($_POST['muro'])) {
+        $op=choice('muro',['foto','reaccion','reporte']);
+        $live=$visible($item) && $item['state']==='visible' && $item['start']<=$today;
+        if ($item['parent'] && !queryDb("SELECT 1 FROM initiatives WHERE id=? AND brand=? AND state='visible'",[$item['parent'],$brand])->fetchColumn()) $live=false;
+        if ($op==='foto') {
+            if (!$live && !$allowed($item['scope'])) fail('Foto no disponible.',403);
+            $image=queryDb('SELECT jpeg FROM wall_media WHERE initiative=?',[$key])->fetchColumn();
+            if (!$image) fail('Foto no disponible.',404);
+            $db->commit();
+            respond(['jpeg'=>$image]);
+        }
+        if (!$live || in_array($item['kind'],['Encuesta','Reto'],true)) fail('Publicación no disponible.',403);
+        if ($item['parent'] && !queryDb("SELECT 1 FROM initiatives WHERE id=? AND brand=? AND state='visible'",[$item['parent'],$brand])->fetchColumn()) fail('Publicación no disponible.',403);
+        if ($op==='reaccion') {
+            if (choice('valor',['si','no'])==='si') queryDb('INSERT OR IGNORE INTO wall_likes VALUES(?,?)',[$key,$id]);
+            else queryDb('DELETE FROM wall_likes WHERE initiative=? AND user=?',[$key,$id]);
+        } else {
+            limitRequests('report:'.$id,10);
+            queryDb('INSERT OR IGNORE INTO wall_flags VALUES(?,?,?)',[$key,$id,choice('motivo',['Privacidad','Abuso','Spam','Otro'])]);
+        }
     } elseif ($action==='responder') {
         if (!$visible($item) || $item['state']!=='visible' || $today<$item['start'] || $item['end']<$today || !in_array($item['kind'],['Equipo','Encuesta'],true)) fail('Fuera de convocatoria.',403);
         if (!queryDb('INSERT OR IGNORE INTO participation VALUES(?,?)',[$item['id'],$id])->rowCount()) fail('Ya participaste.',409);

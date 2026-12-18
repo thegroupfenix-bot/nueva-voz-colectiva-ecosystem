@@ -42,7 +42,7 @@ function limitRequests(string $value,int $max): void {
 try {
     if ($_SERVER['REQUEST_METHOD']!=='POST') fail('Usa POST.',405);
     if (($_SERVER['HTTP_X_NVC']??'')!=='1' || ($_SERVER['HTTP_SEC_FETCH_SITE']??'same-origin')!=='same-origin'
-        || ($_POST['website']??'')!=='' || (int)($_SERVER['CONTENT_LENGTH']??0)>32000) fail('Solicitud rechazada.',403);
+        || ($_POST['website']??'')!=='' || (int)($_SERVER['CONTENT_LENGTH']??0)>(in_array($_POST['accion']??'',['foto','proponer'],true)?500000:32000)) fail('Solicitud rechazada.',403);
     $privatePath=getenv('NVC_PRIVATE') ?: dirname(__DIR__).'/nvc-private';
     $dir=realpath($privatePath);
     if (!$dir || is_link($privatePath) || preg_match('~/public_html(/|$)~i',$dir)) fail('Ruta privada no disponible.',503);

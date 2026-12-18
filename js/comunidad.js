@@ -1,11 +1,96 @@
-window.renderCommunity = function({items,networks,full,button,input,el,act,p,version}) {
-  full('h4','Muro, equipos y propuestas');
-  full('p','No incluyas nombres, datos sensibles ni direcciones. Un moderador revisará tu aporte.');
-  const type=input('aporte','Tipo de aporte','select',['Propuesta','Publicación','Equipo','Comentario']);
+window.renderCommunity = function({items,networks,full,button,input,el,act,p,version,go,api,openView,pending=[]}) {
+  const wall=full('div');
+  wall.className='muro';
+  if (!document.getElementById('muro-css')) {
+    const link=el('link','',document.head);
+    link.id='muro-css';link.rel='stylesheet';link.href='css/muro.css';
+  }
+  const composer=el('article','',wall);
+  el('h4','¿Qué quieres compartir?',composer);
+  const activity=button('Consultar actividades',()=>openView('Actividades'));
+  const guide=full('p','No incluyas nombres, datos sensibles ni direcciones. Un moderador revisará tu aporte.');
+  const type=input('aporte','Tipo de aporte','select',['Propuesta','Publicación','Equipo']);
   const network=input('red','Red comunitaria','select',networks);
-  const parent=input('padre','Número de publicación para comentarios','number',[],false);
+
   const title=input('tema','Tema'), text=input('aporteTexto','Contenido','textarea');
-  button('Enviar a moderación',()=>act('proponer',{red:network.value,tipo:type.value,titulo:title.value,detalle:text.value,padre:parent.value}));
+  composer.append(guide,type.parentElement,network.parentElement,title.parentElement,text.parentElement);
+  const file=el('input','',el('label','Foto opcional · JPEG o PNG de hasta 5 MB',composer));
+  file.type='file';file.accept='image/png,image/jpeg';
+  const photoOk=input('permisoMuro','Tengo autorización para compartir esta foto con mi red. No contiene menores ni datos sensibles.','checkbox',[],false);
+  photoOk.parentElement.hidden=true;
+  file.onchange=()=>{photoOk.checked=false;photoOk.parentElement.hidden=!file.files.length;};
+  composer.append(photoOk.parentElement);
+  composer.append(button('Enviar a moderación',async()=>{
+    const payload={red:network.value,tipo:type.value,titulo:title.value,detalle:text.value};
+    const image=file.files[0];
+    if(image){
+      if(!photoOk.checked) throw Error('Confirma los permisos de la foto.');
+      if(image.size>5242880 || !['image/png','image/jpeg'].includes(image.type)) throw Error('Revisa el formato y tamaño.');
+      const bitmap=await createImageBitmap(image);
+      const canvas=document.createElement('canvas');
+      const scale=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      bitmap.close();
+      for(const quality of [.82,.66,.45]){
+        payload.imagen=canvas.toDataURL('image/jpeg',quality).split(',')[1];
+        if(payload.imagen.length<=340000) break;
+      }
+      if(payload.imagen.length>340000) throw Error('Elige una imagen más pequeña.');
+      Object.assign(payload,{version,acepto:'si'});
+    }
+    return act('proponer',payload);
+  }),activity);
+  for(const entry of pending) el('p',entry.title+' · '+entry.state,wall);
+  const posts=items.filter(i=>!['Encuesta','Reto'].includes(i.kind));
+  if(!posts.length) el('p','Aún no hay publicaciones. Comparte una idea para tu comunidad.',wall);
+  const cards=new Map();
+  for(const post of posts){
+    const {id,kind,title,details,state,moderate,network}=post;
+    const card=el('article','',wall);
+    cards.set(id,card);
+    el('small',[kind,network,state].filter(Boolean).join(' · '),card);
+    el('h4',title,card);
+    el('p',details,card);
+    const add=(label,fn)=>{const b=button(label,fn);card.append(b);return b;};
+    if(post.media){
+      const show=add('Ver foto',async()=>{
+        const {jpeg}=await api('responder',{id,muro:'foto'});
+        const img=el('img','',card);
+        img.alt=title;img.src='data:image/jpeg;base64,'+jpeg;
+        show.replaceWith(img);
+      });
+    }
+    if(moderate){
+      if(post.flags?.length) el('p','Reportes: '+post.flags.join(', '),card);
+      if(state==='pendiente'||post.flags?.length) add(state==='pendiente'?'Aprobar':'Conservar y cerrar reportes',()=>act('moderar',{id,estado:'visible'}));
+      if(state!=='retirado') add('Retirar',()=>act('moderar',{id,estado:'retirado'}));
+    }
+    if(!post.active) continue;
+    if(kind==='Equipo'){
+      if(post.joined) el('p','Participación registrada',card);
+      else add('Unirme al equipo',()=>act('responder',{id}));
+    }
+    add('Me gusta · '+post.likes,()=>act('responder',{id,muro:'reaccion',valor:post.liked?'no':'si'})).setAttribute('aria-pressed',String(post.liked));
+    if(kind!=='Comentario' && network){
+      const reply=el('details','',card);
+      el('summary','Comentar',reply);
+      const msg=el('textarea','',el('label','Tu comentario',reply));
+      msg.maxLength=1000;msg.className='textarea';
+      reply.append(button('Enviar comentario a moderación',()=>act('proponer',{tipo:'Comentario',titulo:'Comentario',detalle:msg.value,padre:id,red:network})));
+    }
+    if(post.flagged) el('p','Reporte recibido',card);
+    else if(!post.mine){
+      const report=el('details','',card);
+      el('summary','Reportar contenido',report);
+      const reason=el('select','',el('label','Motivo',report));
+      reason.className='select';
+      for(const r of ['Privacidad','Abuso','Spam','Otro']) reason.add(new Option(r,r));
+      report.append(button('Enviar reporte',()=>act('responder',{id,muro:'reporte',motivo:reason.value})));
+    }
+  }
+  for(const post of posts) if(post.parent && cards.has(post.parent)) cards.get(post.parent).append(cards.get(post.id));
   if (p.manage) {
     full('h4','Programar encuesta o reto');
     const kind=input('convocatoria','Convocatoria','select',['Encuesta','Reto']);
@@ -24,6 +109,8 @@ window.renderCommunity = function({items,networks,full,button,input,el,act,p,ver
   }
   for (const item of items) {
     const {id,kind,settings}=item;
+    if(kind!=='Reto' && kind!=='Encuesta') continue;
+    go(kind);
     full('h4','#'+id+' · '+kind+' · '+item.title+(item.parent?' en #'+item.parent:''));
     if(item.network) full('p','Red · '+item.network);
     full('p',item.details);
