@@ -4,10 +4,10 @@ $db=new PDO('sqlite::memory:',null,null,[PDO::ATTR_DEFAULT_FETCH_MODE=>PDO::FETC
 $db->exec("CREATE TABLE activities(id INTEGER,brand TEXT,kind TEXT);INSERT INTO activities VALUES(1,'42','Formación');
 CREATE TABLE attendance(activity INTEGER,user TEXT);INSERT INTO attendance VALUES(1,'u');");
 function queryDb($sql,$args){global $db;$st=$db->prepare($sql);$st->execute($args);return $st;}
-function field($k,...$x){return ['cupo'=>'1','actividad'=>'1','material'=>'Lectura','aviso'=>'1-Inscripción confirmada'][$k];}
+function field($k,...$x){return ['cupo'=>'1','actividad'=>'1','material'=>'Lectura','aviso'=>'1-Inscripción confirmada'][$k]??'';}
 function choice(...$args){return 'Virtual';}
 function respond($row){throw new Exception('ok',200);}
-function fail($message,$code){throw new Exception('fail',$code);}
+function fail($message,$code=422){throw new Exception('fail',$code);}
 $id='u';$brand='42';$member=true;$target=1;
 $file=__DIR__.'/../portal/agenda-privada.php';
 $action='crear';require $file;

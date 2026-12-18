@@ -21,11 +21,15 @@ const path=require('node:path');
    page.setDefaultTimeout(8000);
    const errors=[],posts=[];
    page.on('pageerror',e=>errors.push(e.message));
-   page.on('request',r=>{if(r.method()==='POST')posts.push(r.url());});
+   page.on('request',r=>{if(r.method()!=='POST')return;
+     const data=new URLSearchParams(r.postData());
+     if(r.url()!==site+'solicitudes.php'||!['estado','sesion'].includes(data.get('accion'))||
+        [...data.keys()].some(k=>!['accion','programa','version'].includes(k)))posts.push(r.url());});
    await page.route('**/*',r=>r.request().url().startsWith(site)?r.continue():r.abort());
    if(!live && width===390)await page.route('**/divipola.json',r=>r.abort(),{times:1});
    await page.goto(site+'participa.html');
    if(!live && width===390)await page.click('#reintentar-territorios');
+   if(live) await page.waitForSelector('#correo');
    await page.waitForFunction(()=>document.querySelector('#depto-publico')?.options.length===34);
    const counts=await page.evaluate(()=>{
     const dep=document.querySelector('#depto-publico'),city=document.querySelector('#municipio-publico');
@@ -42,13 +46,14 @@ const path=require('node:path');
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
    await page.selectOption('#origen','Exterior');
    assert(!await page.isVisible('#municipio-publico'));
-   assert(!await page.isVisible('#solicitudes'));
+   assert.equal(await page.isVisible('#solicitudes'),live);
    assert(await page.locator('a[href^="mailto:voluntarios@"]').count());
    await page.goto(site+'contacto.html');
+   if(live) await page.waitForSelector('#correo');
    assert(await page.locator('a[href^="mailto:info@"]').count());
-   assert(!await page.isVisible('#solicitudes'));
+   assert.equal(await page.isVisible('#solicitudes'),live);
    assert.deepEqual(errors,[]);assert.deepEqual(posts,[]);
-   console.log('PASS',site,width,'33 territorios, 1122 registros, 42 Valle, Exterior, contacto, sin POST');
+   console.log('PASS',site,width,'33 territorios, 1122 registros, 42 Valle, Exterior, contacto, sin envíos de formularios');
   }
  } finally {await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
