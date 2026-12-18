@@ -1,0 +1,10 @@
+#voluntariado .cms{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#voluntariado .cms :is(label,summary){display:block;font-weight:600;margin-top:14px}
+#voluntariado .cms :is(input:not([type=checkbox]),select,textarea){display:block;width:100%;font:inherit;padding:10px;border:1px solid var(--nvc-line-strong);border-radius:8px}
+#voluntariado .cms input[type=checkbox]{margin-inline:10px;width:20px;height:20px;vertical-align:middle}
+#voluntariado .cms textarea{min-height:150px}
+#voluntariado .cms button{min-height:44px;max-width:100%;background:var(--azul);border:none;color:white;border-radius:12px;padding:10px;margin:6px 4px 6px 0;font:inherit;cursor:pointer;overflow-wrap:anywhere}
+#voluntariado .cms button:disabled{opacity:.6}
+#voluntariado .cms :is(img,video,audio){display:block;max-width:100%;max-height:440px}
+#voluntariado .cms article{margin-block:16px}
+#voluntariado .cms p{white-space:pre-wrap}

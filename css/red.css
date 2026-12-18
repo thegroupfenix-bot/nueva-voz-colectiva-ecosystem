@@ -1,0 +1,10 @@
+#voluntariado :is(.red-local,.valle-ficha){grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#voluntariado .red-local :is(label,output,a){display:block;margin:12px 0}
+#voluntariado .red-local h4,#voluntariado .valle-ficha h4{margin:20px 0 10px;color:var(--verde)}
+#voluntariado .red-local button{margin:10px 8px 10px 0}
+#voluntariado .red-grafo{text-align:center;background:var(--nvc-cream)}
+#voluntariado .red-grafo>strong{display:block;margin:auto;background:var(--verde);border-radius:50%;padding:14px;color:white;width:54px}
+#voluntariado .red-nodo{padding:14px;border:1px solid var(--nvc-line);border-radius:14px;background:white}
+#voluntariado .red-grafo .red-nodo{position:relative;margin:22px auto 0;max-width:380px}
+#voluntariado .red-grafo .red-nodo::before{content:'';position:absolute;left:50%;top:-22px;height:22px;border-left:2px solid var(--verde)}
+#voluntariado .valle-ficha img{max-height:360px;object-fit:contain}
