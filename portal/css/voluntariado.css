@@ -1,0 +1,143 @@
+/* Participa y área autenticada. */
+#voluntariado {
+  --azul:var(--nvc-navy); --verde:var(--nvc-patina-deep); --oro:var(--nvc-copper-soft);
+  padding:clamp(20px,4vw,58px) 0;
+  background:var(--nvc-cream);
+  scroll-margin-top:96px;
+}
+#voluntariado .wrap {display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch}
+#voluntariado :is(.invita,#solicitudes,#canal-publico) {min-width:0;border-radius:28px}
+#voluntariado .invita {
+  padding:clamp(26px,4vw,64px);background:radial-gradient(circle at 98% 103%,var(--oro) 0 13%,transparent 13.2%),
+  radial-gradient(circle at 98% 103%,var(--verde) 0 29%,transparent 29.2%),var(--azul);
+  color:white;display:flex;flex-direction:column;justify-content:center;padding-bottom:100px
+}
+#voluntariado .invita span,.saludo small {font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:var(--oro)}
+#voluntariado .invita h1 {font-size:clamp(42px,5vw,78px);line-height:1.02;letter-spacing:-.055em;color:white;margin:25px 0}
+#voluntariado .invita p {max-width:36ch;color:white;line-height:1.6;font-size:17px}
+#voluntariado #solicitudes {background:white;padding:clamp(20px,3vw,44px);grid-template-columns:minmax(0,1fr);gap:16px;align-content:center;box-shadow:0 12px 40px #16293f09}
+#voluntariado #solicitudes [hidden],#voluntariado [role=status]:empty {display:none!important}
+#voluntariado :is(h2,h3,h4,p) {margin:0;overflow-wrap:anywhere}
+#voluntariado h2 {font-size:clamp(26px,3vw,38px)}
+#voluntariado h3 {font-size:24px}
+#voluntariado h4 {font-size:18px}
+#voluntariado .check-row {display:grid;grid-template-columns:22px 1fr;gap:4px 10px;font-size:14px;align-items:start}
+#voluntariado .check-row a {grid-column:2;text-decoration:underline}
+#voluntariado .chk {width:19px;height:19px;accent-color:var(--verde)}
+#voluntariado .btn {min-height:46px;padding:12px 17px;white-space:normal;overflow-wrap:anywhere;letter-spacing:.025em;font-size:14px;border-radius:14px;max-width:100%}
+#voluntariado .btn-primary {background:var(--azul);color:white;border:0}
+#voluntariado .btn-secondary {color:var(--azul);background:white;border:1px solid var(--nvc-line-strong)}
+#voluntariado :is(button,summary):hover {filter:brightness(1.15);cursor:pointer}
+#voluntariado :focus-visible {outline:3px solid var(--oro);outline-offset:3px}
+#voluntariado .etapas {display:flex;list-style:none;gap:8px;margin:0;padding:0}
+#voluntariado .etapas li {flex:1;border-top:4px solid var(--nvc-line);padding:8px 0;font-size:13px}
+#voluntariado .etapas [aria-current],#voluntariado .etapas li:has(~ [aria-current]) {border-color:var(--verde);font-weight:700;color:var(--verde)}
+#voluntariado:is([data-mode=perfil],[data-mode=panel]) .invita,
+body:has(#voluntariado[data-mode=panel]) :is(#formas-participar,#nvc-breadcrumb) {display:none}
+#voluntariado:is([data-mode=perfil],[data-mode=panel]) .wrap {grid-template-columns:minmax(0,1fr)}
+#voluntariado[data-mode=perfil] #solicitudes {grid-template-columns:repeat(2,minmax(0,1fr));max-width:920px;width:100%;margin:auto}
+#voluntariado[data-mode=perfil] h3 {border-top:1px solid var(--nvc-line);padding-top:20px;color:var(--verde)}
+#voluntariado[data-mode=panel] #solicitudes {padding:0;background:transparent;box-shadow:none;grid-template-columns:235px minmax(0,1fr);align-items:start}
+#voluntariado[data-mode=panel] [data-space="42"] {
+  --azul:#005F9E;--verde:#2A7550;--oro:#C89A2A;--cultural:#B62F68;--tierra:#B15C3B;color:#232323;font-family:'Work Sans',sans-serif
+}
+#voluntariado .saludo {background:var(--azul);color:white;border-radius:24px;display:grid;align-items:center;grid-template-columns:auto 1fr auto auto;padding:22px 30px;gap:5px 20px}
+#voluntariado .saludo :is(h2,p,small){grid-column:2;color:white}
+#voluntariado .saludo h2 {font-size:clamp(24px,3vw,40px)}
+#voluntariado .saludo img {grid-row:1/4;width:144px;height:90px;object-fit:contain;background:white;padding:8px;border-radius:16px}
+#voluntariado .saludo .retrato {grid-column:3;width:76px;height:76px;border-radius:50%;padding:2px}
+#voluntariado .saludo .btn {grid-column:4!important;grid-row:1/4;background:#ffffff21}
+#voluntariado .programas {display:flex;gap:8px}
+#voluntariado .programas .btn,#voluntariado nav .btn {background:white;color:var(--azul);text-transform:none}
+#voluntariado .programas [aria-pressed=true],#voluntariado nav [aria-pressed=true] {background:var(--verde);color:white}
+#voluntariado nav {grid-column:1!important;display:grid;padding:8px;gap:2px;background:white;border-radius:20px;max-height:calc(100dvh - 130px);position:sticky;top:110px;overflow:auto}
+#voluntariado nav button {display:flex;gap:10px;align-items:center;text-align:left;justify-content:start;padding:9px 12px}
+#voluntariado nav .mas {display:none}
+#voluntariado button svg {width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#voluntariado .vista {grid-column:2!important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start;background:white;padding:clamp(18px,3vw,36px);border-radius:24px;scroll-margin-top:110px;outline:none}
+#voluntariado .vista>:is(h3,h4,.check-row,details) {grid-column:1/-1}
+#voluntariado .vista>h3:first-child {font-size:30px;color:var(--azul);letter-spacing:-.035em}
+#voluntariado .vista>.btn {grid-column:auto!important;justify-self:start;align-self:end;text-transform:none;background:var(--verde)}
+#voluntariado .vista :is(input,select,canvas,progress,meter,img) {max-width:100%}
+#voluntariado .vista progress {width:100%;accent-color:var(--verde)}
+#voluntariado .vista :is(article,details,.premio){background:var(--nvc-paper);border:1px solid var(--nvc-line);padding:18px;border-radius:16px;overflow-wrap:anywhere}
+#voluntariado .vista :is(article,details)>*+* {margin-top:12px}
+#voluntariado .vista article>p:first-child {font-weight:700;color:var(--azul)}
+#voluntariado .vista summary {font-weight:700;color:var(--verde)}
+#voluntariado .vista details label {display:block}
+#voluntariado .vista details canvas {width:240px;border-radius:50%}
+#voluntariado .impacto,#voluntariado .atajos {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#voluntariado .impacto div {border-radius:18px;padding:18px;background:var(--azul);color:white;display:grid;gap:6px;font-size:14px}
+#voluntariado .impacto div:nth-child(2) {background:var(--verde)}
+#voluntariado .impacto div:last-child {background:var(--cultural,var(--nvc-copper-deep))}
+#voluntariado .impacto strong {font:800 38px Archivo,sans-serif}
+#voluntariado .atajos .btn {grid-column:auto!important;display:flex;flex-direction:column;gap:12px;align-items:start;text-align:left;background:var(--nvc-paper);border:1px solid var(--nvc-line);color:var(--azul);min-height:104px;text-transform:none}
+#voluntariado .atajos svg {background:var(--azul);padding:8px;color:white;border-radius:12px;width:38px;height:38px}
+#voluntariado .atajos button:nth-child(even) svg {background:var(--verde)}
+#voluntariado .premio {border-left:6px solid var(--oro)!important;font-weight:bold}
+#voluntariado .credencial canvas {width:100%;max-width:520px;border:1px solid var(--nvc-line);border-radius:18px}
+#voluntariado #solicitudes>[role=status]:not(:empty) {position:sticky;top:88px;bottom:96px;padding:14px 18px;color:white;background:var(--azul);border-radius:12px;z-index:3}
+@media(prefers-reduced-motion:no-preference){
+  #voluntariado .vista,#voluntariado[data-mode=bienvenida] h2 {animation:aparecer .32s ease-out}
+  #voluntariado .atajos button:hover {transform:translateY(-3px)}
+  @keyframes aparecer {from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+}
+@media(max-width:800px){
+  #voluntariado .wrap,#voluntariado[data-mode=perfil] #solicitudes,#voluntariado[data-mode=panel] #solicitudes,#voluntariado .vista {grid-template-columns:minmax(0,1fr)}
+  #voluntariado .invita {padding:26px;background:var(--azul)}
+  #voluntariado .invita h1 {margin:14px 0;font-size:36px}
+  #voluntariado .invita p {font-size:15px}
+  #voluntariado .vista {grid-column:1!important}
+  #voluntariado .saludo {grid-template-columns:1fr auto;gap:8px;padding:18px}
+  #voluntariado .saludo :is(h2,p,small){grid-column:1/-1}
+  #voluntariado .saludo img {grid-row:1;width:108px;height:62px}
+  #voluntariado .saludo .retrato {grid-column:2;grid-row:3;height:46px;width:46px}
+  #voluntariado .saludo:has(.retrato) h2 {grid-column:1}
+  #voluntariado .saludo .btn {grid-column:2!important;grid-row:1}
+  #voluntariado .atajos {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #voluntariado .impacto {gap:6px}
+  #voluntariado .impacto div {padding:11px 6px;text-align:center;font-size:11px}
+  #voluntariado .impacto strong {font-size:26px}
+  body:has(#voluntariado[data-mode=panel]) {padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #voluntariado nav {position:fixed;inset:auto 0 0;z-index:100;display:flex;border-radius:18px 18px 0 0;box-shadow:0 -3px 24px #16293f22;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  #voluntariado nav button {flex:1;flex-direction:column;font-size:11px;padding:7px 3px;gap:5px;justify-content:center;text-align:center}
+  #voluntariado nav:not(.expandido) button:nth-child(n+4):not(.mas){display:none}
+  #voluntariado nav .mas {display:flex;border:0;border-radius:14px;align-items:center;font-weight:bold;font-size:14px}
+  #voluntariado nav.expandido {display:grid;grid-template-columns:repeat(3,1fr);max-height:70dvh}
+  #voluntariado nav.expandido button {grid-column:auto!important}
+  #voluntariado nav.expandido .mas {position:sticky;bottom:0;background:var(--azul);color:white;border-radius:14px}
+}
+@media print {
+  @page credencial {size:85.6mm 53.98mm;margin:0}
+  body:has([data-view="Mi carné"]:not([hidden]) .credencial) {page:credencial;margin:0;padding:0}
+  body:has([data-view="Mi carné"]:not([hidden]) .credencial) :is(header,footer,nav,.programas,.saludo,main>p,#nvc-breadcrumb,#formas-participar,.vista:not([data-view="Mi carné"]),.vista>:not(.credencial),#solicitudes>[role=status],body>p) {display:none!important}
+  body:has([data-view="Mi carné"]:not([hidden]) .credencial) :is(main,#voluntariado,.wrap,#solicitudes,.vista,.credencial) {display:block!important;margin:0!important;padding:0!important;border:0!important;width:85.6mm!important;max-width:none!important}
+  #voluntariado #solicitudes [data-view="Mi carné"]:not([hidden]) .credencial canvas:is([hidden],:not([hidden])) {display:block!important;width:85.6mm;height:53.98mm;border:0;border-radius:0;break-after:page}
+}
+
+#voluntariado .programas .btn[aria-pressed=true],#voluntariado nav .btn[aria-pressed=true]{background:var(--verde);color:white}
+#voluntariado .saludo .btn {min-width:64px}
+#voluntariado .vista .atajos .btn:hover {background:var(--nvc-cream);filter:none}
+#voluntariado .vista .atajos button:nth-child(5) svg {background:var(--tierra,var(--nvc-copper-deep))}
+#voluntariado .vista .atajos button:nth-child(6) svg {background:var(--cultural,var(--verde))}
+#voluntariado .vista .gesto {width:92px;max-height:70px;object-fit:contain;justify-self:end;grid-area:1/2}
+#voluntariado .vista:has(.gesto)>h3:first-child {grid-column:1}
+@media(max-width:800px){#voluntariado .vista .gesto {display:none}}
+
+#voluntariado [data-space="42"] .saludo img:first-child {width:246px;height:auto;max-width:100%;padding:20px 28px}
+#voluntariado [data-space="42"] .credencial {overflow:auto}
+#voluntariado [data-space="42"] .credencial canvas {min-width:340px}
+#voluntariado .vista button[role=switch]{justify-content:start;gap:10px;background:var(--azul)}
+#voluntariado button[role=switch]::before{content:'';width:42px;flex:none;height:24px;border-radius:20px;background:radial-gradient(circle at 12px 12px,white 8px,transparent 9px) #68717d}
+#voluntariado button[role=switch][aria-checked=true]::before{background:radial-gradient(circle at 30px 12px,white 8px,transparent 9px) var(--verde);outline:1px solid white}
+#voluntariado .valle-scroll{grid-column:1/-1;overflow:auto;max-height:58vh}
+#voluntariado .valle-mapa{position:relative;min-width:700px;aspect-ratio:7/9;background:radial-gradient(#005f9e22 1px,transparent 1px) 0 0/18px 18px,var(--nvc-cream)}
+#voluntariado .valle-mapa button{position:absolute;transform:translate(-50%,-50%);border:2px solid white;border-radius:50%;width:28px;height:28px;background:var(--azul)}
+#voluntariado .valle-mapa button[aria-pressed=true]{background:var(--cultural);z-index:1}
+#voluntariado .valle-mapa button:is([aria-pressed=true],:hover,:focus)::after{content:attr(aria-label);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:var(--azul);color:white;border-radius:10px;padding:6px}
+@media(max-width:800px){
+ #voluntariado [data-space="42"] .saludo img:first-child{grid-column:1/-1;justify-self:center}
+ #voluntariado [data-space="42"] .saludo .btn{grid-row:2}
+ #voluntariado [data-space="42"] .saludo small{grid-column:1}
+}
+@media print{#voluntariado [data-space="42"] .credencial canvas{min-width:0}}
