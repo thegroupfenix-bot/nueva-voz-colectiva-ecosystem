@@ -141,7 +141,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  const one=await register('one@example.invalid',false);
  await page.goto(url+'administracion.html');
  await page.getByText('Acceso restringido',{exact:true}).waitFor();
- assert.equal(await page.locator('[data-key="Direcci髇"]').count(),0);
+ assert.equal(await page.locator('[data-key="Direcci贸n"]').count(),0);
  db=new DatabaseSync(path.join(tmp,'voluntariado.sqlite'));
  db.prepare("UPDATE users SET role='Superadministrador' WHERE id=?").run(one);
  async function call(accion,data={},expected=200){
@@ -182,6 +182,14 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert.equal((await call('gestion')).roles.length,2);
  db.prepare('DELETE FROM limits WHERE id=?').run(require('crypto').createHash('sha256').update('ip:127.0.0.1').digest('hex'));
  await page.locator('[data-view="Direcci贸n"]').waitFor();
+ await call('autorizar',{programa:'42',version,acepto:'si'});
+ for(const [code,label] of [['42','SOMOS 42'],['nvc','Nueva Voz Colectiva']]){
+   await page.locator('.programas').getByText(label,{exact:true}).click();
+   const direction=page.locator('[data-space="'+code+'"] [data-view="Direcci贸n"]');
+   await direction.getByText(/Rol 路 Superadministrador/).waitFor();
+   assert.equal(await direction.locator('.atajos button').count(),6);
+   assert((await call('gestion',{programa:code})).roles.some(r=>r.id===one && r.role==='Superadministrador'));
+ }
  const upload=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},multipart:{accion:'cmsArchivo',programa:'nvc',derechos:'si',nombre:'prueba.png',archivo:{name:'prueba.png',mimeType:'image/png',buffer:fs.readFileSync('portal/assets/icons/icon-192x192.png')}}});
  assert(upload.ok(),await upload.text());
  assert.equal((await call('cmsBiblioteca')).items.length,1);

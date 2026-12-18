@@ -379,7 +379,8 @@
     const programs=full('div');
     programs.className='programas';
     for (const [key,label] of Object.entries(brands)) {
-      const switcher=button(key==='42'?'SOMOS 42':label,()=>key===program?openView('Inicio'):panel(key,'Inicio',true));
+      const destination=adminEntry && p.global?'Dirección':'Inicio';
+      const switcher=button(key==='42'?'SOMOS 42':label,()=>key===program?openView(destination):panel(key,destination,true));
       switcher.setAttribute('aria-pressed',String(program===key));
       programs.append(switcher);
     }
@@ -692,13 +693,14 @@
       window.centro({...tools,view});
       window.red({...tools,view});
       window.concursos?.({...tools,view});
+      window.renderMetas({...tools,view,home,missions});
       if(p.global){
         const root=view('Dirección');
         const actions=full('div');actions.className='atajos';
         for(const name of ['Contenidos','Gestión','Gestionar metas','Concursos','Premios','Calendario']){
           if(views.has(name))actions.append(button(name,()=>openView(name)));
         }
-        full('p','Programa activo · '+brands[program]+'. Cambia de programa en el encabezado. Los activos son participantes con horas verificadas. El período filtra la fecha de jornada y la fecha de vinculación.');
+        full('p','Rol · '+p.role+' · Programa activo · '+brands[program]+'. Cambia de programa en el encabezado. Los activos son participantes con horas verificadas. El período filtra la fecha de jornada y la fecha de vinculación.');
         const from=input('desdeInforme','Desde','date',[],false);
         const to=input('hastaInforme','Hasta','date',[],false);
         const town=input('municipioInforme','Municipio de la jornada','select',[],false);
@@ -727,7 +729,6 @@
         const enter=button('Centro administrativo',()=>openView('Dirección'));
         home.prepend(enter);
       }
-      window.renderMetas({...tools,view,home,missions});
       if(is42) window.valleMap({...tools,view,catalog});
     }
     view('Centro de ayuda');
