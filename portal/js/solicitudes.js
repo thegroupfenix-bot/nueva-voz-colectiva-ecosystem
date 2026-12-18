@@ -81,6 +81,42 @@
     status.textContent = '';
     step = null;
   }
+  let annex;
+  function commercial(panelData){
+    full('h3','Beneficios de la comunidad · Opcional');
+    full('p','Elige si quieres recibir ofertas de la Corporación y sus aliados durante 12 meses. Solo la Corporación podrá contactarte. No se comparten tus datos. Puedes retirar el permiso en Configuración y privacidad.');
+    const link=full('a','Abrir y leer la política de comunicaciones comerciales');
+    link.href='permisos-comerciales.html?v='+annex;
+    link.target='_blank';
+    link.rel='noopener';
+    const options={email:'correo electrónico',sms:'SMS',whatsapp:'WhatsApp',llamadas:'llamadas telefónicas'};
+    const fields=Object.entries(options).map(([key,label])=>{
+      const box=input('ofertas_'+key,'Acepto recibir ofertas por '+label,'checkbox',[],false);
+      box.checked=panelData?.channels?.includes(key)??false;
+      if(key==='whatsapp' && panelData && !panelData.profile.whatsapp){
+        box.disabled=true;
+        box.nextElementSibling.textContent+=' (sin número registrado)';
+      }
+      return [key,box];
+    });
+    const selection=()=>({anexo:annex,canales:fields.filter(([,box])=>box.checked).map(([key])=>key).join(',')});
+    if(panelData){
+      const feedback=full('p');
+      feedback.setAttribute('role','status');
+      const save=async revoke=>{
+        feedback.textContent='';
+        const values=selection();
+        if(revoke) values.canales='';
+        const result=await api('permisosComerciales',values);
+        if(!result.ok) throw new Error('No se pudo confirmar tu elección.');
+        for(const [key,box] of fields) box.checked=result.channels.includes(key);
+        feedback.textContent=result.channels.length?'Preferencias comerciales guardadas.':'No tienes canales comerciales autorizados.';
+      };
+      button('Acepto y guardo los canales seleccionados',()=>save(false));
+      button('Retirar todos los permisos de esta campaña',()=>save(true));
+    }
+    return selection;
+  }
   function consent() {
     input('adulto','Confirmo que soy mayor de edad','checkbox');
     const check = input('consentimiento',contact ?
@@ -249,7 +285,9 @@
     input('disponibilidad','Disponibilidad');
     input('mensaje','Motivación personal opcional','textarea',[],false);
     consent();
-    input('comunicaciones','Autorizo recibir comunicaciones promocionales por correo (opcional)','checkbox',[],false);
+    input('comunicaciones','Autorizo recibir novedades institucionales por correo (opcional)','checkbox',[],false);
+    const offers=commercial();
+    full('p','Al completar el registro aceptas únicamente los canales que marques. Puedes continuar sin elegir ninguno.');
     button('Completar registro');
     button('Salir',logout);
     const submitRegistration=async values=>{
@@ -259,7 +297,7 @@
       }
       const abroad=values.residencia==='Exterior';
       try {
-        receipt(await api('alta',{...values,correo:email,pais:abroad?values.pais:'Colombia',
+        receipt(await api('alta',{...values,...offers(),correo:email,pais:abroad?values.pais:'Colombia',
           departamento:abroad?'Exterior':values.departamento,municipio:abroad?values.ciudad:values.municipio}));
       } catch(err) {
         if(err.status!==401) throw err;
@@ -740,12 +778,14 @@
     const policyLink = full('a','Política de tratamiento de datos');
     policyLink.href='politica-datos.html';
     policyLink.target='_blank';
+    commercial(p);
+    full('h4','Otras preferencias');
     function preference(label,enabled,save){
       const toggle=button(label,save);
       toggle.setAttribute('role','switch');
       toggle.setAttribute('aria-checked',String(enabled));
     }
-    for(const [purpose,label] of Object.entries({promociones:'Comunicaciones promocionales',encuestas:'Invitaciones a encuestas'})){
+    for(const [purpose,label] of Object.entries({promociones:'Comunicaciones institucionales por correo',encuestas:'Invitaciones a encuestas'})){
       const enabled = p.preferences[purpose]===1;
       preference(label,enabled,()=>act('preferencia',{finalidad:purpose,acepto:enabled?'no':'si'}));
     }
@@ -769,7 +809,9 @@
   window.addEventListener('pagehide',()=>{form.reset();clear();});
   window.addEventListener('pageshow',e=>{if(e.persisted) location.reload();});
   run(async ()=>{
-    version=(await api('estado')).version;
+    const state=await api('estado');
+    version=state.version;
+    annex=state.anexo;
     if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
     ready=true;
     if(!contact && (await api('sesion').catch(()=>({active:false}))).active){

@@ -117,7 +117,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',barrio:'Ejemplo',whatsapp:'+00000000001',vereda:'Ejemplo rural',corregimiento:'Centro',mensaje:'Prueba',intereses:'Educación',disponibilidad:'Tardes'});
   await page.check('#adulto');await page.check('#consentimiento');
   assert.equal(await page.isChecked('#comunicaciones'),false);
-  if(foreign) await page.check('#comunicaciones');
+  assert.equal(await page.locator('[id^=ofertas_]:checked').count(),0);
+  if(foreign) {await page.check('#comunicaciones');await page.check('#ofertas_sms');}
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.route('**/solicitudes.php',r=>r.abort(),{times:1});
   await page.click('button[type=submit]');
@@ -317,6 +318,24 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await call('solicitud',{tipo:'Consulta',detalle:'Ejemplo'},201);
  // Start an independent IP window for abuse tests after the multi-user suite.
  db.prepare('DELETE FROM limits WHERE id=?').run(require('crypto').createHash('sha256').update('ip:127.0.0.1').digest('hex'));
+ const {anexo}=await call('estado');
+ await tab('Configuración y privacidad');
+ await page.locator('#ofertas_sms').waitFor();
+ assert(await page.isChecked('#ofertas_sms'));
+ await page.check('#ofertas_email');
+ await page.getByText('Acepto y guardo los canales seleccionados',{exact:true}).click();
+ await page.getByText('Preferencias comerciales guardadas.',{exact:true}).waitFor();
+ assert.deepEqual((await call('panel')).channels,['email','sms']);
+ await page.getByText('Retirar todos los permisos de esta campaña',{exact:true}).click();
+ await page.getByText('No tienes canales comerciales autorizados.',{exact:true}).waitFor();
+ assert.deepEqual((await call('panel')).channels,[]);
+ await call('permisosComerciales',{version,anexo,canales:'sms'});
+ assert.deepEqual((await call('panel')).channels,['sms']);
+ await call('permisosComerciales',{version,anexo:'viejo',canales:'email'},409);
+ await call('permisosComerciales',{version,anexo,canales:'socios'},422);
+ assert.deepEqual((await call('permisosComerciales',{version,anexo,canales:'email,llamadas'})).channels,['email','llamadas']);
+ assert.deepEqual((await call('permisosComerciales',{version,anexo,canales:''})).channels,[]);
+ assert.deepEqual((await call('panel')).channels,[]);
  await call('contacto',{website:'spam'},403);
  await call('contacto',{correo:'bad'},422);
  await call('contacto',{correo:'one@example.invalid',version,consentimiento:'no'},422);

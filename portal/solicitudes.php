@@ -67,7 +67,8 @@ try {
     require __DIR__.'/esquema.php';
     if (!extension_loaded('openssl') || !is_writable($dir) || !is_writable($dir.'/voluntariado.sqlite') || !class_exists(PHPMailer\PHPMailer\PHPMailer::class))
         fail('Servicio temporalmente no disponible.',503);
-    if ($action==='estado') respond(['version'=>$version]);
+    require __DIR__.'/permisos.php';
+    if ($action==='estado') respond(['version'=>$version,'anexo'=>$commercialHash]);
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
     if ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';
@@ -136,6 +137,8 @@ try {
         $data['forma']=choice('forma',['Voluntariado','Liderazgo','Alianza institucional']);
         $dep=$data['departamento'];
         if (strtolower($data['pais'])==='colombia' ? !isset($territories[$dep]['municipios'][$data['municipio']]) : $dep!=='Exterior') fail('Revisa el territorio.');
+        $contacts=destinations($email,$data);
+        $choices=isset($_POST['anexo'])?commercialChoice($contacts):[];
         $optIn=field('comunicaciones',2,true);
         if (!in_array($optIn,['','si'],true)) fail('Revisa las preferencias.');
         $db->beginTransaction();
@@ -143,6 +146,7 @@ try {
         if (!queryDb('INSERT INTO users(id,email,profile,policy) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',[$id,$email,json_encode($data),$version])->rowCount())
             fail('Ya existe una cuenta. Entra con tu correo.',409);
         queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,'promociones',(int)($optIn==='si'),$version]);
+        if ($choices) saveChoices($id,$contacts,$choices,'alta');
         $db->commit();
         $sent=sendMessage('voluntarios@'.DOMAIN,"Nueva vinculación registrada: $id");
         sendMessage($email,"Tu registro se ha confirmado. Tu código de voluntariado es $id.",'alta');
