@@ -2,7 +2,11 @@
 
 ## Entrada
 
-Abre [Dirección](https://corporacionnuevavozcolectiva.org/participa.html#voluntariado/nvc/Direcci%C3%B3n) o [Dirección de SOMOS 42](https://corporacionnuevavozcolectiva.org/participa.html#voluntariado/42/Direcci%C3%B3n). Usa tu correo registrado y el código de un solo uso. El servidor comprueba la membresía y el rol. Si no tienes acceso, verás Inicio. Cambia de programa en la cabecera y entra por Centro administrativo.
+Abre [Administradores](https://corporacionnuevavozcolectiva.org/administracion.html) desde Participa o el pie de página. Ingresa tu correo registrado y el código de un solo uso. Si aparece «Acceso restringido», comprueba la cuenta y la vinculación al programa con la dirección. No vuelvas a registrarte.
+
+En Dirección, comprueba el rol y el programa activo antes de publicar. Cambia entre Nueva Voz Colectiva y SOMOS 42 con los botones del encabezado. Para entrar directamente al segundo programa usa [Dirección de SOMOS 42](https://corporacionnuevavozcolectiva.org/administracion.html#voluntariado/42/Direcci%C3%B3n). La cuenta tiene un rol global y necesita una vinculación para cada programa.
+
+Los accesos rápidos abren Contenidos, Gestión, Gestionar metas, Concursos, Premios y Calendario. Para comprobar el acceso sin modificar datos, abre Dirección en ambos programas, consulta los indicadores y comprueba el nombre del programa antes de descargar el CSV. Los informes municipales con menos de cinco vinculaciones o participantes activos se restringen por privacidad. Al terminar, pulsa Salir.
 
 ## Publicación
 
