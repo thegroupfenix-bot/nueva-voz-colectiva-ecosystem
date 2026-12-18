@@ -15,6 +15,14 @@ if ($action==='solicitud') {
     queryDb('INSERT INTO requests(user,kind,detail) VALUES(?,?,?)',[$id,choice('tipo',['Rectificación','Supresión','Consulta','Revocación']),field('detalle',1000)]);
     respond(['received'=>$db->lastInsertId()],201);
 }
+if ($action==='permisosComerciales') {
+    $contacts=destinations($owner,$profile);
+    $choices=commercialChoice($contacts);
+    $db->beginTransaction();
+    saveChoices($id,$contacts,$choices,'cuenta');
+    $db->commit();
+    respond(['ok'=>true,'channels'=>activeChoices($id,$contacts)]);
+}
 if ($action==='preferencia') {
     if (field('version')!==$version) fail('Revisa la política vigente.');
     $purpose=choice('finalidad',['promociones','encuestas']);
@@ -72,11 +80,11 @@ if ($action==='panel') {
             $admin[]=$a;
         }
     }
-    $prefs=queryDb('SELECT purpose,accepted FROM decisions WHERE subject=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
+    $prefs=queryDb("SELECT purpose,accepted FROM decisions WHERE subject=? AND purpose NOT LIKE 'beneficios:%' ORDER BY id",[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
     $photo=null;
     if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portraits'")->fetchColumn())
         $photo=queryDb('SELECT jpeg FROM portraits WHERE user=?',[$id])->fetchColumn() ?: null;
-    respond(['goals'=>$goals,'email'=>$owner,'photo'=>$photo,'issued'=>$issued??null,'notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
+    respond(['channels'=>activeChoices($id,destinations($owner,$profile)),'goals'=>$goals,'email'=>$owner,'photo'=>$photo,'issued'=>$issued??null,'notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
         'events'=>$events,'awards'=>$awards,'admin'=>$admin,'manage'=>$manage,'global'=>$global,'scope'=>$scope,
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
