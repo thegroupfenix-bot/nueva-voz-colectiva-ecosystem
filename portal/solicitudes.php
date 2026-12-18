@@ -65,17 +65,20 @@ try {
     if (!extension_loaded('openssl') || !is_writable($dir) || !is_writable($dir.'/voluntariado.sqlite') || !class_exists(PHPMailer\PHPMailer\PHPMailer::class))
         fail('Servicio temporalmente no disponible.',503);
     if ($action==='estado') respond(['version'=>$version]);
-    limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
+    if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
+    if ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';
     session_save_path($dir);
     session_name('nvc');
     if (!session_start(['use_strict_mode'=>1,'cookie_httponly'=>1,'cookie_secure'=>1,'cookie_samesite'=>'Strict','use_only_cookies'=>1])) fail('Sesión no disponible.',503);
+    if ($action==='sesion') respond(['active'=>(($_SESSION['until']??0)>=time() && (bool)queryDb('SELECT 1 FROM users WHERE email=? AND policy=?',[$_SESSION['email'],$version])->fetchColumn())]);
     if ($action==='salir') {session_destroy(); respond(['ok'=>true]);}
     if (in_array($action,['contacto','codigo','alta','verificar'],true)) {
         $email=strtolower(field('correo',254));
         if (!filter_var($email,FILTER_VALIDATE_EMAIL)) fail('Correo inválido.');
-        if ($action!=='verificar' && (field('consentimiento')!=='si' || field('version')!==$version)) fail('Revisa y acepta la política vigente.');
-        if ($action!=='verificar') {
+        $login=$action==='codigo' && ($_POST['modo']??'')==='ingreso';
+        if (!$login && $action!=='verificar' && (field('consentimiento')!=='si' || field('version')!==$version)) fail('Revisa y acepta la política vigente.');
+        if (!$login && $action!=='verificar') {
             if (field('adulto')!=='si') fail('Registro limitado a adultos.');
             queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[hash('sha256',$email),$action,$version]);
         }
@@ -84,9 +87,10 @@ try {
             limitRequests('mail:'.$email,3);
             $code=(string)random_int(10000000,99999999);
             unset($_SESSION['challenge']);
+            if ($login && !queryDb('SELECT 1 FROM users WHERE email=?',[$email])->fetchColumn()) respond(['requested'=>true]);
             if (!sendMessage($email,"Código de acceso personal: $code. Vence en 10 minutos. No lo compartas. Si no lo solicitaste, ignora este mensaje.","codigo")) fail('No se pudo enviar el código.',503);
             $_SESSION['challenge']=[$email,password_hash($code,PASSWORD_DEFAULT),time()+600,0];
-            respond(['sent'=>true]);
+            respond($login?['requested'=>true]:['sent'=>true]);
         }
         if ($action==='verificar') {
             $c=$_SESSION['challenge']??null;
@@ -94,7 +98,8 @@ try {
                 fail('Código incorrecto o vencido.');
             session_regenerate_id(true);
             $_SESSION=['email'=>$email,'until'=>time()+1800];
-            respond(['verified'=>true,'exists'=>(bool)queryDb('SELECT id FROM users WHERE email=?',[$email])->fetchColumn()]);
+            $policyVersion=queryDb('SELECT policy FROM users WHERE email=?',[$email])->fetchColumn();
+            respond(['verified'=>true,'exists'=>$policyVersion!==false,'renew'=>$policyVersion!==false && $policyVersion!==$version]);
         }
         $name=field('nombre',120);
         $message=field('mensaje',2000,$action==='alta');
@@ -142,6 +147,15 @@ try {
     }
     $user=queryDb('SELECT * FROM users WHERE email=?',[$owner])->fetch();
     if (!$user) fail('Completa tu registro.',403);
+    if ($action==='actualizarPolitica') {
+        if (field('version')!==$version || field('consentimiento')!=='si' || field('adulto')!=='si') fail('Confirma la política vigente.');
+        $db->beginTransaction();
+        queryDb('UPDATE users SET policy=? WHERE id=?',[$version,$user['id']]);
+        queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[$user['id'],'actualizacion',$version]);
+        $db->commit();
+        respond(['ok'=>true]);
+    }
+    if ($user['policy']!==$version && $action!=='solicitud') fail('Actualiza tu autorización para continuar.',403);
     require __DIR__.'/comunidad.php';
 } catch (Throwable $e) {
     fail('No se pudo confirmar la operación. Consulta el estado antes de repetirla.',503);

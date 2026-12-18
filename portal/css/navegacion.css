@@ -1,0 +1,24 @@
+#nvc-header .nvc-header-in{grid-template-columns:auto minmax(0,1fr) auto;gap:12px}
+#nvc-header .nvc-actions{grid-column:3;gap:6px}
+#nvc-header .nvc-login,#nvc-header .nvc-account summary{
+  display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;
+  border-radius:22px;background:var(--nvc-navy);color:white;
+  font:700 13px var(--font-cond);white-space:nowrap;cursor:pointer;text-decoration:none
+}
+#nvc-header .nvc-login:focus-visible,#nvc-header .nvc-account :focus-visible{outline:3px solid var(--nvc-copper);outline-offset:2px}
+#nvc-header .nvc-account{position:relative}
+#nvc-header .nvc-account summary{font-size:18px;width:44px}
+#nvc-header .nvc-account summary::-webkit-details-marker{display:none}
+#nvc-header .nvc-account>div{position:absolute;right:0;top:100%;z-index:4;display:grid;width:190px;background:white;border-radius:16px;box-shadow:0 8px 24px #16293f30;padding:10px}
+#nvc-header .nvc-account :is(a,button){display:flex;align-items:center;background:white;color:var(--nvc-navy);font:600 15px var(--font-body,sans-serif);border:0;cursor:pointer;padding:8px;min-height:44px}
+#nvc-header .nvc-account :is(a,button):hover{background:var(--nvc-cream)}
+@media(max-width:620px){
+  #nvc-header .nvc-header-in{padding-inline:10px;gap:0}
+  #nvc-header .nvc-actions{gap:4px}
+  #nvc-header .nvc-actions .btn-sm,#nvc-header .nvc-login{font-size:12px;padding-inline:8px;min-height:44px;letter-spacing:0}
+}
+@media(max-width:375px){
+  #nvc-header .nvc-header-in{padding-inline:5px}
+  #nvc-header .nvc-actions{gap:2px}
+  #nvc-header .nvc-actions .btn-sm,#nvc-header .nvc-login{padding-inline:5px}
+}
