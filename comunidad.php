@@ -2,6 +2,7 @@
 if (!isset($user)) {http_response_code(404);exit;}
 $id=$user['id'];
 $profile=json_decode($user['profile'],true);
+if (in_array($action,['perfil','foto','quitarFoto'],true)) require __DIR__.'/perfil.php';
 $brand=choice('programa',['nvc','42']);
 $member=queryDb('SELECT 1 FROM memberships WHERE user=? AND brand=?',[$id,$brand])->fetchColumn();
 if ($action==='autorizar') {
@@ -38,6 +39,8 @@ $global=in_array($role,['Superadministrador','Administrador institucional'],true
 $scope=$global?'':$user['scope'];
 $manage=$global || ($scope!=='' && in_array($role,['Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades'],true));
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
+$goals=require __DIR__.'/metas.php';
+if ($member && $action==='mapa') require __DIR__.'/mapa.php';
 if ($member && in_array($action,['panel','renovar'],true)) require __DIR__.'/credenciales.php';
 if ($action==='panel') {
     $events=[];$awards=[];$progress=[];
@@ -63,7 +66,10 @@ if ($action==='panel') {
         }
     }
     $prefs=queryDb('SELECT purpose,accepted FROM decisions WHERE subject=? ORDER BY id',[$id])->fetchAll(PDO::FETCH_KEY_PAIR);
-    respond(['notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
+    $photo=null;
+    if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portraits'")->fetchColumn())
+        $photo=queryDb('SELECT jpeg FROM portraits WHERE user=?',[$id])->fetchColumn() ?: null;
+    respond(['goals'=>$goals,'email'=>$owner,'photo'=>$photo,'issued'=>$issued??null,'notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
         'events'=>$events,'awards'=>$awards,'admin'=>$admin,'manage'=>$manage,'global'=>$global,'scope'=>$scope,
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
@@ -73,7 +79,7 @@ if (in_array($action,['automatizar','gestion','asignar','tramitar','rebote'],tru
     require __DIR__.'/gestion.php';
 }
 if (in_array($action,['comunidad','proponer','moderar','responder'],true)) require __DIR__.'/participacion.php';
-if (in_array($action,['estudiar','leido'],true)) require __DIR__.'/agenda-privada.php';
+if (in_array($action,['estudiar','leido','cancelar','evaluar'],true)) require __DIR__.'/agenda-privada.php';
 $db->beginTransaction();
 if ($action==='inscribir') {
     $target=field('actividad');
@@ -89,6 +95,12 @@ if ($action==='inscribir') {
         if (!$allowed($zone) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D',$day) || date('Y-m-d',strtotime($day)?:0)!==$day) fail('Revisa zona y fecha.');
         queryDb('INSERT INTO activities(brand,title,day,scope,kind) VALUES(?,?,?,?,?)',[$brand,field('titulo'),$day,$zone,choice('categoria',['Actividad','Formación','Aporte','Coordinación'])]);
         $target=$db->lastInsertId();
+        if ($brand==='42' && field('mapa',2,true)==='si') {
+            $coords=json_decode(file_get_contents(__DIR__.'/valle.json'),true);
+            if (!preg_match('~^Colombia/76/(76[0-9]{3})$~D',$zone,$parts) || !isset($coords[$parts[1]])) fail('Selecciona un municipio del Valle.');
+            $db->exec('CREATE TABLE IF NOT EXISTS municipal_public(activity INTEGER PRIMARY KEY REFERENCES activities(id) ON DELETE CASCADE)');
+            queryDb('INSERT INTO municipal_public VALUES(?)',[$target]);
+        }
         require __DIR__.'/agenda-privada.php';
     } elseif ($action==='regla' && $global) {
         $min=field('minimo',6);
@@ -102,6 +114,7 @@ if ($action==='inscribir') {
         $a=queryDb('SELECT * FROM activities WHERE id=? AND brand=?',[$aid,$brand])->fetch();
         if (!$a || !$allowed($a['scope']) || $uid===$id || $a['day']>gmdate('Y-m-d',time()-18000)) fail('Acción no autorizada.',403);
         $target=$aid.'/'.$uid;
+        if ($a['kind']==='Formación') require __DIR__.'/agenda-privada.php';
         if ($action==='validar') {
             $hours=field('horas',2);
             if (!ctype_digit($hours) || $hours<1 || $hours>24) fail('Horas inválidas.');

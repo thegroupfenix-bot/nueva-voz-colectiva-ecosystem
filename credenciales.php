@@ -12,9 +12,18 @@ if ($action==='consultar') {
     respond(['tipo'=>'Certificado válido']+$row);
 }
 if (!isset($member) || !$member) fail('Sin autorización.',403);
+$db->exec('CREATE TABLE IF NOT EXISTS pass_dates(token TEXT PRIMARY KEY,issued TEXT DEFAULT CURRENT_TIMESTAMP)');
 if ($action==='renovar') {
+    $db->beginTransaction();
+    queryDb('DELETE FROM pass_dates WHERE token IN (SELECT token FROM passes WHERE user=? AND brand=?)',[$id,$brand]);
     queryDb('DELETE FROM passes WHERE user=? AND brand=?',[$id,$brand]);
+    $db->commit();
     respond(['ok'=>true]);
 }
+
 queryDb('INSERT OR IGNORE INTO passes VALUES(?,?,?)',[$id,$brand,bin2hex(random_bytes(24))]);
+if ((int)$db->query('SELECT changes()')->fetchColumn()) {
+    queryDb('INSERT OR IGNORE INTO pass_dates(token) SELECT token FROM passes WHERE user=? AND brand=?',[$id,$brand]);
+}
+$issued=queryDb('SELECT issued FROM pass_dates JOIN passes USING(token) WHERE user=? AND brand=?',[$id,$brand])->fetchColumn() ?: null;
 $pass=queryDb('SELECT token FROM passes WHERE user=? AND brand=?',[$id,$brand])->fetchColumn();
