@@ -158,7 +158,7 @@
           step=async data=>{if((await api('actualizarPolitica',data)).ok) await panel();};
           return;
         }
-        if (result.exists) return panel();
+        if (result.exists) return panel(route().space,route().name);
         if(login) return start(false,email);
         await loadRegistration();
       };
@@ -431,7 +431,7 @@
       await panel();
       status.textContent='Operación registrada.';
     };
-    const tools={p,program,city,region,el,full,input,button,act,api,openView,credential};
+    const tools={catalog,p,program,city,region,el,full,input,button,act,api,openView,credential};
     window.volunteerUI.profile(tools);
     container=home;
     if (!p.member) {
@@ -523,6 +523,8 @@
           progress.max=1+Number(!!a.material)+Number(!!a.question);
           progress.value=Number(!!a.read)+Number(!!a.passed)+Number(!!a.hours);
         }
+        if(a.starts) full('p','Hora de Colombia · '+a.starts);
+        if(a.lead) full('p','Equipo responsable · '+a.lead);
         if(a.place)full('p',a.place);
         if(a.description)full('p',a.description);
         if(a.video){
@@ -606,7 +608,13 @@
         capacity.min=1;
         const lesson=input('material','Contenido de formación o instrucciones del encuentro','textarea',[],false);
         lesson.maxLength=1800;
-        const extra={};
+        const extra={
+          hora:input('hora','Hora de Colombia','time',[],false),
+          responsable:input('responsable','Equipo responsable','text',[],false),
+          publicacion:input('publicacion','Publicar desde','date',[],false),
+          semanas:input('semanas','Número de jornadas semanales','number')
+        };
+        Object.assign(extra.semanas,{min:1,max:52,value:1});
         for(const [name,label] of Object.entries({lugar:'Lugar público',descripcion:'Descripción breve',ruta:'Ruta de aprendizaje',video:'Video de YouTube o Vimeo',pregunta:'Pregunta de evaluación',opciones:'Opciones separadas por |',correcta:'Número de la opción correcta'}))
           extra[name]=input(name,label,'text',[],false);
         extra.imagen=input('imagen','Ilustración de referencia','select',[],false);
@@ -668,6 +676,44 @@
       full('p',is42?'Comunidad municipal · '+city:'Voluntariado social · '+city);
       const go=kind=>{container=kind==='Reto'?missions:kind==='Encuesta'?surveys:wall;};
       window.renderCommunity({items,networks,full,button,input,el,act,p,version,go,api,pending:feed.pending,openView});
+      window.centro({...tools,view});
+      window.red({...tools,view});
+      window.concursos?.({...tools,view});
+      if(p.global){
+        const root=view('Dirección');
+        const actions=full('div');actions.className='atajos';
+        for(const name of ['Contenidos','Gestión','Gestionar metas','Concursos','Premios','Calendario']){
+          if(views.has(name))actions.append(button(name,()=>openView(name)));
+        }
+        full('p','Programa activo · '+brands[program]+'. Cambia de programa en el encabezado. Los activos son participantes con horas verificadas. El período filtra la fecha de jornada y la fecha de vinculación.');
+        const from=input('desdeInforme','Desde','date',[],false);
+        const to=input('hastaInforme','Hasta','date',[],false);
+        const town=input('municipioInforme','Municipio de la jornada','select',[],false);
+        town.add(new Option('Todos',''));
+        for(const [code,dep] of Object.entries(catalog)){
+          if(is42 && code!=='76')continue;
+          for(const [key,name] of Object.entries(dep.municipios))town.add(new Option(name+' · '+dep.nombre,key));
+        }
+        const show=full('div');show.className='impacto';
+        const download=full('a','Descargar informe CSV');download.hidden=true;
+        for(const control of [from,to,town])control.onchange=()=>{download.hidden=true;show.replaceChildren();};
+        const report=button('Consultar indicadores',async()=>{
+          const filters={desde:from.value,hasta:to.value,ciudad:town.value};
+          download.hidden=true;show.replaceChildren();
+          const result=await api('direccion',filters);
+          if(result.restricted){status.textContent='Muestra insuficiente para publicar agregados municipales.';return;}
+          const rows=['programa,municipio,desde,hasta,indicador,valor'];
+          for(const [key,value] of Object.entries(result.metrics)){
+            const tile=el('div','',show);el('strong',String(value),tile);el('span',key,tile);
+            rows.push([program,filters.ciudad,filters.desde,filters.hasta,key,value].join(','));
+          }
+          download.href='data:text/csv;charset=utf-8,'+encodeURIComponent(rows.join('\r\n'));
+          download.download='direccion-'+program+'.csv';download.hidden=false;
+        });
+        root.insertBefore(report,show);
+        const enter=button('Centro administrativo',()=>openView('Dirección'));
+        home.prepend(enter);
+      }
       window.renderMetas({...tools,view,home,missions});
       if(is42) window.valleMap({...tools,view,catalog});
     }
@@ -712,11 +758,11 @@
     version=(await api('estado')).version;
     if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
     ready=true;
-    if(!contact && (location.hash.startsWith('#voluntariado/') || (await api('sesion').catch(()=>({active:false}))).active)){
+    if(!contact && (await api('sesion').catch(()=>({active:false}))).active){
       const {space,name}=route();
       try { await panel(space,name); }
       catch(e){ start(); status.textContent=e.status===401?'Verifica tu correo para volver a entrar.':e.message; }
-    } else start();
+    } else start(!contact && (location.hash==='#ingreso' || location.hash.startsWith('#voluntariado/')));
     form.hidden=false;
     form.style.removeProperty('display');
     if(fallback) fallback.style.display='none';
