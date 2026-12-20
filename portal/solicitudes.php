@@ -137,6 +137,8 @@ try {
         $data['forma']=choice('forma',['Voluntariado','Liderazgo','Alianza institucional']);
         $dep=$data['departamento'];
         if (strtolower($data['pais'])==='colombia' ? !isset($territories[$dep]['municipios'][$data['municipio']]) : $dep!=='Exterior') fail('Revisa el territorio.');
+        $join42=field('programa',3,true)==='42';
+        if ($join42 && field('soy42',2,true)!=='si') fail('Confirma tu vinculación a SOMOS 42.');
         $contacts=destinations($email,$data);
         $choices=isset($_POST['anexo'])?commercialChoice($contacts):[];
         $optIn=field('comunicaciones',2,true);
@@ -146,6 +148,10 @@ try {
         if (!queryDb('INSERT INTO users(id,email,profile,policy) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',[$id,$email,json_encode($data),$version])->rowCount())
             fail('Ya existe una cuenta. Entra con tu correo.',409);
         queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,'promociones',(int)($optIn==='si'),$version]);
+        if($join42){
+            queryDb('INSERT INTO memberships(user,brand,policy) VALUES(?,?,?)',[$id,'42',$version]);
+            queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[$id,'membresia42',$version]);
+        }
         if ($choices) saveChoices($id,$contacts,$choices,'alta');
         $db->commit();
         $sent=sendMessage('voluntarios@'.DOMAIN,"Nueva vinculación registrada: $id");
