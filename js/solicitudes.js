@@ -82,7 +82,64 @@
     status.textContent = '';
     step = null;
   }
-  let annex;
+  function talentForm(options,record){
+    const box=full('details');
+    el('summary','Banco de Talentos Comunitarios · opcional',box);
+    el('p','Saberes autodeclarados, sin acreditación. Puedes agregar varios. No incluyas datos sensibles, documentos ni datos de contacto.',box);
+    function field(label,type='input'){
+      const group=el('label',label,box);
+      const node=el(type,'',group);
+      node.className=type;
+      node.setAttribute('aria-label',label);
+      if(type==='button')node.type='button';
+      return node;
+    }
+    const kind=field('Tipo de perfil','select');
+    for(const key of Object.keys(options))kind.add(new Option(key,key));
+    const search=field('Buscar en el catálogo');
+    const skill=field('Profesión, carrera, tecnología u oficio','select');
+    const other=field('Especifica otro saber');
+    function refresh(){
+      skill.replaceChildren();
+      for(const item of options[kind.value])if(item.toLowerCase().includes(search.value.toLowerCase()))skill.add(new Option(item,item));
+      skill.add(new Option('Otro',''));
+      skill.onchange();
+    }
+    skill.onchange=()=>other.parentNode.hidden=!!skill.value;
+    kind.onchange=()=>{search.value='';other.value='';refresh();};
+    search.oninput=refresh;
+    refresh();
+    other.maxLength=90;
+    const list=record?JSON.parse(record.skills):[];
+    const add=el('button','Agregar saber',box);add.type='button';add.className='btn btn-secondary';
+    const results=el('ul','',box);
+    const experience=field('Experiencia opcional');
+    experience.maxLength=120;
+    experience.value=record?.experience||'';
+    const share=field('Autorizo a la Dirección de este programa a consultar mi identificador, municipio, saberes y experiencia solo para proyectos sociales. Sin uso político, comercial ni cesión. Puedo retirar el permiso aquí.');
+    share.type='checkbox';share.className='chk';share.checked=!!record?.shared;
+    share.parentNode.className='check-row';
+    share.parentNode.prepend(share);
+    function paint(){
+      results.replaceChildren();
+      if(!list.length)share.checked=false;
+      list.forEach(({kind,label},i)=>{
+        const row=el('li',kind+' · '+label+' ',results);
+        const remove=el('button','Quitar',row);remove.type='button';remove.className='btn btn-secondary';
+        remove.onclick=()=>{list.splice(i,1);paint();};
+      });
+    }
+    add.onclick=()=>{
+      const label=skill.value||other.value.trim();
+      if(!label){other.focus();return;}
+      if(list.length>=15){status.textContent='Puedes agregar hasta 15 saberes.';return;}
+      if(!list.some(x=>x.kind===kind.value&&x.label===label))list.push({kind:kind.value,label,other:!skill.value});
+      other.value='';paint();
+    };
+    paint();
+    return ()=>({saberes:JSON.stringify(list),experiencia:experience.value,banco:share.checked?'si':''});
+  }
+  let annex,skillCatalog;
   function commercial(panelData){
     full('h3','Beneficios de la comunidad · Opcional');
     full('p','Elige si quieres recibir ofertas de la Corporación y sus aliados durante 12 meses. Solo la Corporación podrá contactarte. No se comparten tus datos. Puedes retirar el permiso en Configuración y privacidad.');
@@ -288,6 +345,7 @@
     consent();
     if(soy42) input('soy42','Autorizo vincular mi perfil a SOMOS 42 para actividades comunitarias. No implica afiliarme a otros programas ni aceptar publicidad.','checkbox');
     if(!soy42) input('comunicaciones','Autorizo recibir novedades institucionales por correo (opcional)','checkbox',[],false);
+    const readTalents=talentForm(skillCatalog);
     const offers=soy42?()=>({}):commercial();
     if(!soy42) full('p','Al completar el registro aceptas únicamente los canales que marques. Puedes continuar sin elegir ninguno.');
     button('Completar registro');
@@ -299,7 +357,7 @@
       }
       const abroad=values.residencia==='Exterior';
       try {
-        receipt(await api('alta',{...values,...offers(),correo:email,pais:abroad?values.pais:'Colombia',
+        receipt(await api('alta',{...values,...offers(),...readTalents(),correo:email,pais:abroad?values.pais:'Colombia',
           departamento:abroad?'Exterior':values.departamento,municipio:abroad?values.ciudad:values.municipio}));
       } catch(err) {
         if(err.status!==401) throw err;
@@ -487,6 +545,10 @@
     };
     const tools={catalog,p,program,city,region,el,full,input,button,act,api,openView,credential};
     window.volunteerUI.profile(tools);
+    if(p.member){
+      const talent=talentForm(p.skillOptions,p.talent);
+      button('Guardar mis saberes y permisos',()=>act('guardarTalentos',talent()));
+    }
     container=home;
     if (!p.member) {
       const consentBox = input('programConsent','Autorizo usar mi perfil para participar en '+brands[program],'checkbox');
@@ -766,6 +828,29 @@
           download.download='direccion-'+program+'.csv';download.hidden=false;
         });
         root.insertBefore(report,show);
+        full('h3','Banco de Talentos Comunitarios');
+        full('p','Consulta de saberes autodeclarados solo para proyectos sociales del programa activo. Se muestran hasta 50 coincidencias autorizadas.');
+        const dep=input('talDep','Departamento','select',[],false);
+        dep.add(new Option('Todos',''));
+        for(const [code,item] of Object.entries(catalog))dep.add(new Option(item.nombre,code));
+        dep.add(new Option('Exterior','Exterior'));
+        const cityFilter=input('talCiudad','Municipio','select',[],false);
+        dep.onchange=()=>{
+          cityFilter.replaceChildren(new Option('Todos',''));
+          for(const [code,label] of Object.entries(catalog[dep.value]?.municipios||{}))cityFilter.add(new Option(label,code));
+        };
+        dep.onchange();
+        const term=input('talTerm','Competencia','search',[],false);
+        const found=full('div');
+        button('Buscar talentos',async()=>{
+          found.replaceChildren();
+          const data=await api('buscarTalentos',{departamento:dep.value,ciudad:cityFilter.value,competencia:term.value});
+          if(!data.results.length)el('p','No hay perfiles autorizados para esta búsqueda.',found);
+          for(const row of data.results)el('p',[row.id,row.city,JSON.parse(row.skills).map(s=>s.kind+' · '+s.label).join(', '),row.experience].join(' · '),found);
+        });
+        const typeSkill=input('tipoSaber','Ampliar catálogo','select',Object.keys(p.skillOptions),false);
+        const labelSkill=input('nuevoSaber','Nueva opción del programa','text',[],false);
+        button('Agregar al catálogo',()=>act('agregarSaber',{categoria:typeSkill.value,saber:labelSkill.value}));
         const enter=button('Centro administrativo',()=>openView('Dirección'));
         home.prepend(enter);
       }
@@ -814,6 +899,7 @@
     const state=await api('estado');
     version=state.version;
     annex=state.anexo;
+    skillCatalog=state.skills;
     if(!/^[a-f0-9]{64}$/.test(version)) throw new Error('Servicio temporalmente no disponible.');
     ready=true;
     if(!contact && (await api('sesion').catch(()=>({active:false}))).active){
