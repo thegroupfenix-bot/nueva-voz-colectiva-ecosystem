@@ -118,7 +118,17 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   else await page.selectOption('#municipio','76834');
   await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',barrio:'Ejemplo',whatsapp:'+00000000001',vereda:'Ejemplo rural',corregimiento:'Centro',mensaje:'Prueba',intereses:'Educación',disponibilidad:'Tardes'});
   await page.check('#adulto');await page.check('#consentimiento');
-  if(email==='soy@example.invalid') await page.check('#soy42');
+  if(email==='soy@example.invalid'){
+    await page.check('#soy42');
+    await page.getByText('Banco de Talentos Comunitarios · opcional',{exact:true}).click();
+    await page.getByLabel('Tipo de perfil',{exact:true}).selectOption('Técnico');
+    await page.getByLabel('Buscar en el catálogo').fill('Logística');
+    await page.getByText('Agregar saber',{exact:true}).click();
+    await page.getByLabel('Tipo de perfil',{exact:true}).selectOption('Otro');
+    await page.getByLabel('Especifica otro saber').fill('Telar');
+    await page.getByText('Agregar saber',{exact:true}).click();
+    assert.equal(await page.getByText('Quitar',{exact:true}).count(),2);
+  }
   else assert.equal(await page.isChecked('#comunicaciones'),false);
   assert.equal(await page.locator('[id^=ofertas_]:checked').count(),0);
   if(foreign) {await page.check('#comunicaciones');await page.check('#ofertas_sms');}
@@ -155,6 +165,15 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  const version=(await call('estado')).version;
  const join=()=>call('autorizar',{version,acepto:'si'});
  await join();
+ const talentData={version,saberes:JSON.stringify([{kind:'Técnico',label:'Logística'}])};
+ await call('guardarTalentos',talentData);
+ assert.equal((await call('buscarTalentos',{version})).results.length,0);
+ await call('guardarTalentos',{...talentData,banco:'si'});
+ assert.equal((await call('buscarTalentos',{version,ciudad:'76834',competencia:'Logística'})).results.length,1);
+ await call('guardarTalentos',talentData);
+ await call('agregarSaber',{version,categoria:'Técnico',saber:'Telar'});
+ assert((await call('panel')).skillOptions['Técnico'].includes('Telar'));
+ db.exec('DELETE FROM limits');
  const fecha=new Date(Date.now()-18000000).toISOString().slice(0,10);
  await call('crear',{titulo:'Prueba',fecha,zona:'',categoria:'Formación'});
  await call('proponer',{tipo:'Encuesta',titulo:'Consulta',detalle:'Prueba',inicio:fecha,fin:fecha,zona:'',preguntas:'Prioridad|Agua|Salud'});
@@ -374,11 +393,31 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert(mail.every(m=>m.includes('noreply@corporacionnuevavozcolectiva.org')));
  assert.deepEqual(errors,[]);
  await page.context().clearCookies();
+ await page.setViewportSize({width:390,height:844});
  fs.writeFileSync(path.join(root,'politica-datos.html'),policy);
  db.exec('DELETE FROM limits');
  const soy=await register('soy@example.invalid',false);
  assert.deepEqual(db.prepare('SELECT brand FROM memberships WHERE user=?').all(soy).map(r=>r.brand),['42']);
  assert.equal(await page.locator('#solicitudes').getAttribute('data-space'),'42');
+ await page.setViewportSize({width:1440,height:900});
+ const soyPanel=await call('panel',{programa:'42'});
+ assert.equal(JSON.parse(soyPanel.talent.skills).length,2);
+ assert.equal(soyPanel.talent.shared,0);
+ await tab('Valle del Cauca');
+ await page.locator('.valle-mapa button[value="76834"]').click();
+ assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),4);
+ assert.equal(Object.keys((await call('mapa',{programa:'42'})).summary).length,0);
+ await page.locator('.valle-mapa button[value="76001"]').click();
+ assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),0);
+ await tab('Mi perfil');
+ await page.getByText('Banco de Talentos Comunitarios · opcional',{exact:true}).click();
+ await page.getByLabel('Experiencia opcional').fill('Taller comunitario');
+ const saved=page.waitForResponse(r=>r.request().postData()?.includes('accion=guardarTalentos'));
+ await page.getByText('Guardar mis saberes y permisos',{exact:true}).click();
+ assert((await saved).ok());
+ assert.equal((await call('panel',{programa:'42'})).talent.experience,'Taller comunitario');
+ assert(!soyPanel.skillOptions['Técnico'].includes('Telar'));
+ await call('buscarTalentos',{programa:'42',version},403);
  console.log('PASS',mail.length,'local SMTP messages');
  } finally {db?.close();await browser?.close();php?.kill();smtp.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
