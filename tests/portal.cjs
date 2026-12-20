@@ -65,6 +65,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  }
  const bad=anchors.filter(([f,l])=>{
    let [file,hash]=l.split('#');if(!file||file.endsWith('/'))file+='index.html';
+   file=file.split('?')[0];
+   if(file==='somos42/unete.html' && /^voluntariado\/42\/(Inicio|Calendario|Concursos|Academia|Mi comunidad|Valle del Cauca)$/.test(decodeURIComponent(hash)))return !ids[file]?.includes('voluntariado');
    return !fs.existsSync(path.join(root,file)) || (hash&&ids[file]&&!ids[file].includes(hash));
  });
  console.log({pages:pages.length,links:anchors.length,bad:bad.slice(0,8),issues:issues.filter(i=>i[1]||i[2]||i[3]),errors});assert.equal(bad.length,0);
@@ -82,7 +84,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await page.check('#adulto');await page.check('#consentimiento');
  assert((await submit()).notified);
  const login=async (email,existing=true)=>{
-  await page.goto(url+'participa.html');
+  await page.goto(url+(email==='soy@example.invalid'?'somos42/unete.html':'participa.html'));
   const adminEntry=existing && email==='one@example.invalid';
   if(adminEntry) await page.locator('.invita a[href="administracion.html"]').click();
   await page.locator('#correo').waitFor();
@@ -116,7 +118,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   else await page.selectOption('#municipio','76834');
   await fill({nombre:'Prueba',apellidos:'Sintética',telefono:'+00000000000',barrio:'Ejemplo',whatsapp:'+00000000001',vereda:'Ejemplo rural',corregimiento:'Centro',mensaje:'Prueba',intereses:'Educación',disponibilidad:'Tardes'});
   await page.check('#adulto');await page.check('#consentimiento');
-  assert.equal(await page.isChecked('#comunicaciones'),false);
+  if(email==='soy@example.invalid') await page.check('#soy42');
+  else assert.equal(await page.isChecked('#comunicaciones'),false);
   assert.equal(await page.locator('[id^=ofertas_]:checked').count(),0);
   if(foreign) {await page.check('#comunicaciones');await page.check('#ofertas_sms');}
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -243,7 +246,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await page.goBack();
  await page.locator('[data-view="Inicio"]').waitFor();
  await page.setViewportSize({width:1440,height:900});
- await page.getByText('SOMOS 42',{exact:true}).click();
+ await page.locator('.programas').getByText('SOMOS 42',{exact:true}).click();
  await page.locator('#programConsent').check();
  await page.getByText('Confirmar participación',{exact:true}).click();
  await page.locator('[data-key="Misiones"]').waitFor();
@@ -370,6 +373,12 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert(mail.some(m=>m.includes('Reply-To: voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.every(m=>m.includes('noreply@corporacionnuevavozcolectiva.org')));
  assert.deepEqual(errors,[]);
+ await page.context().clearCookies();
+ fs.writeFileSync(path.join(root,'politica-datos.html'),policy);
+ db.exec('DELETE FROM limits');
+ const soy=await register('soy@example.invalid',false);
+ assert.deepEqual(db.prepare('SELECT brand FROM memberships WHERE user=?').all(soy).map(r=>r.brand),['42']);
+ assert.equal(await page.locator('#solicitudes').getAttribute('data-space'),'42');
  console.log('PASS',mail.length,'local SMTP messages');
  } finally {db?.close();await browser?.close();php?.kill();smtp.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -5,7 +5,9 @@ window.valleMap=({p,view,el,catalog,api,openView})=>{
   const pick=el('select','',el('label','Explora los 42 municipios',host));
   pick.className='select';
   for(const [code,name] of Object.entries(cities).sort((a,b)=>a[1].localeCompare(b[1],'es')))pick.add(new Option(name,code));
-  if(cities[p.profile.municipio]) pick.value=p.profile.municipio;
+  const requested=new URLSearchParams(location.search).get('municipio');
+  if(cities[requested])pick.value=requested;
+  else if(cities[p.profile.municipio])pick.value=p.profile.municipio;
   const result=el('div','Cargando jornadas públicas…',host);
   result.setAttribute('aria-live','polite');
   const wrap=el('div','',host);wrap.className='valle-scroll';
