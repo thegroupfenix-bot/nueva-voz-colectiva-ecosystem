@@ -129,6 +129,7 @@
 
   const SITE_MAP = [
     { key:'inicio', label:'Inicio', href:'index.html', icon:'inicio' },
+    { key:'somos42', label:'SOMOS 42', href:'somos42/', icon:'programas' },
     { key:'quienes', label:'Quiénes Somos', href:'quienes-somos.html', icon:'quienes' },
     { key:'programas', label:'Programas', href:'programas/index.html', icon:'programas',
       feature:{ eyebrow:'Programa destacado', title:'Liderazgo Ciudadano', text:'Formación de liderazgos territoriales para la incidencia pública.', href:'programas/liderazgo-ciudadano.html' },

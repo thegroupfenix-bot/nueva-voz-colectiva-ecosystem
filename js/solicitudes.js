@@ -1,6 +1,7 @@
 (() => {
   const form = document.querySelector('#solicitudes');
   const fallback=document.getElementById('canal-publico');
+  const soy42 = form.hasAttribute('data-soy42');
   const adminEntry = form.hasAttribute('data-admin');
   const contact = form.dataset.kind === 'contacto';
   const status = form.querySelector('[role=status]');
@@ -147,11 +148,11 @@
     clear();
     if (contact) input('nombre','Nombre');
     else {
-      currentView='Inicio';program='nvc';
+      currentView='Inicio';program=soy42?'42':'nvc';
       const modes=adminEntry?null:full('div');if(modes) modes.className='modos';
       for(const mode of adminEntry?[]:[true,false]){
         const tab=button(mode?'Iniciar sesión':'Registrarme',()=>{
-          history.replaceState(null,'',mode?'#ingreso':'#voluntariado');
+          history.replaceState(null,'',location.pathname+location.search+(mode?'#ingreso':'#voluntariado'));
           start(mode,form.elements.correo.value);
           form.elements.correo.focus();
         });
@@ -169,7 +170,7 @@
       input('mensaje','Mensaje','textarea');
     }
     if(!login) consent();
-    button(contact?'Enviar mensaje':login?'Recibir código de acceso':'Quiero ser voluntario').disabled=!ready;
+    button(contact?'Enviar mensaje':login?'Recibir código de acceso':soy42?'Quiero ser SOY 42':'Quiero ser voluntario').disabled=!ready;
     if (!ready) status.textContent = 'Servicio pendiente de habilitación. No se enviarán datos.';
     step = async values => {
       if (!ready) return;
@@ -285,9 +286,10 @@
     input('disponibilidad','Disponibilidad');
     input('mensaje','Motivación personal opcional','textarea',[],false);
     consent();
-    input('comunicaciones','Autorizo recibir novedades institucionales por correo (opcional)','checkbox',[],false);
-    const offers=commercial();
-    full('p','Al completar el registro aceptas únicamente los canales que marques. Puedes continuar sin elegir ninguno.');
+    if(soy42) input('soy42','Autorizo vincular mi perfil a SOMOS 42 para actividades comunitarias. No implica afiliarme a otros programas ni aceptar publicidad.','checkbox');
+    if(!soy42) input('comunicaciones','Autorizo recibir novedades institucionales por correo (opcional)','checkbox',[],false);
+    const offers=soy42?()=>({}):commercial();
+    if(!soy42) full('p','Al completar el registro aceptas únicamente los canales que marques. Puedes continuar sin elegir ninguno.');
     button('Completar registro');
     button('Salir',logout);
     const submitRegistration=async values=>{
@@ -327,7 +329,7 @@
     await api('salir');
     sessionChanged(false);
     email = null; navigate=null;
-    history.replaceState(null,'','#voluntariado');
+    history.replaceState(null,'',location.pathname+'#voluntariado');
     start();
   }
   const brands = {nvc:'Nueva Voz Colectiva','42':'Somos 42, Un Solo Corazón'};
@@ -339,7 +341,7 @@
     });
   }
   function credential(token,label){
-    const url=new URL('verificar.html',location.href);
+    const url=new URL('verificar.html',document.baseURI);
     url.hash=token;
     const details=full('details');
     el('summary',label,details);
@@ -357,7 +359,7 @@
   function decodeURIComponentSafe(value){try{return decodeURIComponent(value||'Inicio');}catch{return 'Inicio';}}
   function route(){
     const [,space,name]=location.hash.split('/');
-    return {space:space==='42'?'42':'nvc',name:decodeURIComponentSafe(name)};
+    return {space:space==='42'||(soy42&&!space)?'42':'nvc',name:decodeURIComponentSafe(name)};
   }
   window.addEventListener('hashchange',()=>{
     if(!contact && ready && !busy && !navigate && location.hash==='#ingreso') start(true);
@@ -429,7 +431,7 @@
     function openView(name,record=true) {
       if (!views.has(name)) name='Inicio';
       const hash='#voluntariado/'+program+'/'+encodeURIComponent(name);
-      if (location.hash!==hash) history[record?'pushState':'replaceState'](null,'',hash);
+      if (location.hash!==hash) history[record?'pushState':'replaceState'](null,'',location.pathname+location.search+hash);
       menu.classList.remove('expandido');
       more.setAttribute('aria-expanded','false');
       currentView=name;
