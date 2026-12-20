@@ -46,6 +46,29 @@ $role=$user['role'];
 $global=in_array($role,['Superadministrador','Administrador institucional'],true);
 $scope=$global?'':$user['scope'];
 $manage=$global || ($scope!=='' && in_array($role,['Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades'],true));
+if (in_array($action,['guardarTalentos','buscarTalentos','agregarSaber'],true)){
+    if(!$member||field('version')!==$version)fail('Necesitas vinculación al programa y política vigente.',403);
+    if($action==='guardarTalentos'){
+        $db->beginTransaction();
+        saveSkills($id,$brand,$version);
+        $db->commit();
+        respond(['ok'=>true]);
+    }
+    if(!$global)fail('Sin permiso.',403);
+    if($action==='agregarSaber'){
+        $kind=choice('categoria',array_keys($catalogSkills));
+        $label=skillText(field('saber',90));
+        if(in_array($label,skillOptions($brand)[$kind],true)||$label==='Otro')fail('Esta opción ya existe.');
+        queryDb('INSERT INTO skill_options VALUES(?,?,?)',[$brand,$kind,$label]);
+        respond(['ok'=>true]);
+    }
+    $city=field('ciudad',80,true);
+    $skill=field('competencia',90,true);
+    $dep=field('departamento',30,true);
+    $rows=queryDb("SELECT u.id,json_extract(u.profile,'$.municipio') city,t.skills,t.experience FROM talents t JOIN users u ON u.id=t.user JOIN memberships m ON m.user=u.id AND m.brand=t.brand WHERE t.brand=? AND t.shared=1 AND t.policy=? AND u.policy=? AND (?='' OR json_extract(u.profile,'$.departamento')=?) AND (?='' OR json_extract(u.profile,'$.municipio')=?) AND (?='' OR EXISTS(SELECT 1 FROM json_each(t.skills) s WHERE instr(lower(json_extract(s.value,'$.label')),lower(?))>0)) ORDER BY u.id LIMIT 50",[$brand,$version,$version,$dep,$dep,$city,$city,$skill,$skill])->fetchAll();
+    queryDb('INSERT INTO audit(actor,action,target) VALUES(?,?,?)',[$id,'consulta-talentos',$brand]);
+    respond(['results'=>$rows]);
+}
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
 $db->exec("CREATE TABLE IF NOT EXISTS schedules(activity INTEGER PRIMARY KEY REFERENCES activities ON DELETE CASCADE,starts TEXT,lead TEXT,release TEXT)");
 if ($member) {
@@ -84,7 +107,9 @@ if ($action==='panel') {
     $photo=null;
     if ($db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='portraits'")->fetchColumn())
         $photo=queryDb('SELECT jpeg FROM portraits WHERE user=?',[$id])->fetchColumn() ?: null;
-    respond(['channels'=>activeChoices($id,destinations($owner,$profile)),'goals'=>$goals,'email'=>$owner,'photo'=>$photo,'issued'=>$issued??null,'notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
+    $talent=queryDb('SELECT skills,experience,shared,policy FROM talents WHERE user=? AND brand=?',[$id,$brand])->fetch();
+    if($talent && $talent['policy']!==$version)$talent['shared']=0;
+    respond(['skillOptions'=>skillOptions($brand),'talent'=>$talent,'channels'=>activeChoices($id,destinations($owner,$profile)),'goals'=>$goals,'email'=>$owner,'photo'=>$photo,'issued'=>$issued??null,'notifications'=>$notifications,'pass'=>$pass??null,'progress'=>$progress,'preferences'=>$prefs,'id'=>$id,'profile'=>$profile,'role'=>$role,'privacy'=>$user['privacy'],'member'=>(bool)$member,
         'events'=>$events,'awards'=>$awards,'admin'=>$admin,'manage'=>$manage,'global'=>$global,'scope'=>$scope,
         'requests'=>queryDb('SELECT id,kind,status FROM requests WHERE user=?',[$id])->fetchAll()]);
 }
