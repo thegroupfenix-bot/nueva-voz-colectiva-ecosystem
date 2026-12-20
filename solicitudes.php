@@ -68,7 +68,8 @@ try {
     if (!extension_loaded('openssl') || !is_writable($dir) || !is_writable($dir.'/voluntariado.sqlite') || !class_exists(PHPMailer\PHPMailer\PHPMailer::class))
         fail('Servicio temporalmente no disponible.',503);
     require __DIR__.'/permisos.php';
-    if ($action==='estado') respond(['version'=>$version,'anexo'=>$commercialHash]);
+    require __DIR__.'/talentos.php';
+    if ($action==='estado') respond(['version'=>$version,'anexo'=>$commercialHash,'skills'=>skillOptions(field('programa',3,true)==='42'?'42':'nvc')]);
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
     if ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';
@@ -148,6 +149,7 @@ try {
         if (!queryDb('INSERT INTO users(id,email,profile,policy) VALUES(?,?,?,?) ON CONFLICT(email) DO NOTHING',[$id,$email,json_encode($data),$version])->rowCount())
             fail('Ya existe una cuenta. Entra con tu correo.',409);
         queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,'promociones',(int)($optIn==='si'),$version]);
+        if(isset($_POST['saberes'])) saveSkills($id,$join42?'42':'nvc',$version);
         if($join42){
             queryDb('INSERT INTO memberships(user,brand,policy) VALUES(?,?,?)',[$id,'42',$version]);
             queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,1,?)',[$id,'membresia42',$version]);
