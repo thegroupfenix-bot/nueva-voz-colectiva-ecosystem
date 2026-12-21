@@ -1,0 +1,6 @@
+.conecta42 {grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+.conecta42 article {margin:.6rem 0;padding:.8rem 1rem;border-inline-start:4px solid var(--verde);background:white;border-radius:12px}
+.conecta42 button {margin:4px}
+.conecta42 label {display:block;margin:1rem 0}
+.conecta42 textarea {display:block;width:100%;max-width:100%}
+.conecta42 [role=status]+div {max-height:45vh;overflow:auto}

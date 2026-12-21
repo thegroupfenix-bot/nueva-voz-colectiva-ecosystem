@@ -1,0 +1,22 @@
+.regional{overflow-wrap:anywhere}
+.regional .lead{color:white;background:linear-gradient(105deg,var(--nvc-navy-deep),rgba(22,41,63,.8) 48%,transparent),url('../somos42/rio.webp') center 56%/cover;padding:clamp(54px,7vw,108px) 0}
+.regional .lead a:first-child{color:var(--nvc-copper-soft);font-weight:800;letter-spacing:.12em}
+.regional h1{color:white;max-width:14ch;line-height:1.04;font-size:clamp(38px,6vw,84px);margin:22px 0}
+.regional p{max-width:72ch;margin:18px 0;line-height:1.6}
+.regional .lead p{max-width:48ch;font-size:clamp(17px,2vw,21px)}
+.regional section,.regional form{padding-block:36px;scroll-margin-top:140px}
+.regional h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em}
+.regional :is(.territorios,.temas,.recursos){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;margin:20px 0}
+.territorios a,.temas button,.recursos a{padding:20px;text-align:left;cursor:pointer;background:white;border:1px solid var(--nvc-line);border-radius:16px;font:inherit;font-weight:600;color:var(--nvc-navy)}
+.territorios a{border-top:5px solid var(--nvc-patina-deep)}
+.territorios strong{display:block;font-size:24px;margin:10px 0}
+.territorios small{letter-spacing:.1em}
+.territorios span{color:var(--nvc-copper-deep)}
+.territorios [aria-current],.territorios a:hover,.temas button:hover,.recursos a:hover{outline:2px solid var(--nvc-patina-deep)}
+.temas button[aria-pressed=true]{background:var(--nvc-navy);color:white}
+.regional form{background:var(--nvc-paper);padding:clamp(16px,4vw,44px);border-radius:22px}
+.regional label{display:block;font-weight:600;margin:16px 0}
+.regional :is(input,select,textarea){display:block;max-width:100%;width:100%;padding:12px;margin-top:6px;font:inherit;font-weight:400;background:white;border:1px solid var(--nvc-line-strong);border-radius:10px}
+.regional .btn{white-space:normal;margin:6px 0}
+.regional p a{text-decoration:underline}
+@media(max-width:680px){.regional .lead{background-image:linear-gradient(0deg,var(--nvc-navy-deep),rgba(22,41,63,.62)),url('../somos42/rio.webp')}}
