@@ -267,6 +267,13 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await page.locator('#programConsent').check();
  await page.getByText('Confirmar participación',{exact:true}).click();
  await page.locator('[data-key="Misiones"]').waitFor();
+ const open42={programa:'42',fecha,zona:'Colombia/76/76834',categoria:'Actividad',modalidad:'Presencial',cupo:'20',hora:'12:30'};
+ await call('crear',{...open42,titulo:'Prueba privada'});
+ await call('crear',{...open42,titulo:'Prueba pública',agenda:'si'});
+ await call('crear',{...open42,titulo:'Aplazada',agenda:'si',fecha:'2099-02-02',publicacion:'2099-01-01'});
+ const public42=await call('agenda42',{programa:'42'});
+ assert.deepEqual(public42.events.map(a=>a.title),['Prueba pública']);
+ assert.deepEqual(Object.keys(public42.events[0]).sort(),['code','day','starts','title']);
  const mark=page.locator('.saludo img').first();
  assert((await mark.boundingBox()).width>=238);
  await page.screenshot({path:'vista-somos.png',animations:'disabled',fullPage:true});
@@ -383,7 +390,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v6-escenas')));
+ assert(cacheState.names.some(n=>n.endsWith('v7-agenda42')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
