@@ -2,17 +2,40 @@
   const place = document.querySelector('#lugar42');
   const support = document.querySelector('#aporte42');
   if (support) {
-    const update = () => {
-      const town = place.selectedOptions[0].textContent;
-      const subject = 'Patrocinio SOMOS 42 · '+support.value+' · '+town;
-      const body = 'Hola, SOMOS 42. Nos interesa apoyar en '+town+' con '+support.value+'.\nOrganización: \nEvento: \nPropuesta: ';
-      document.querySelector('#correo42').href = 'mailto:info@corporacionnuevavozcolectiva.org?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+    const form=document.querySelector('#propuesta');
+    const send=form.querySelector('button');
+    const status=form.querySelector('[role=status]');
+    const post=async fields=>{
+      const res=await fetch('solicitudes.php',{method:'POST',headers:{'X-NVC':'1'},body:new URLSearchParams(fields)});
+      const data=await res.json();
+      if(!res.ok)throw new Error(data.error||'Servicio no disponible');
+      return data;
     };
-    for (const card of document.querySelectorAll('[data-aporte]')) {
-      card.onclick = () => { support.value = card.dataset.aporte; update(); support.focus(); };
+    for(const card of document.querySelectorAll('[data-aporte]')){
+      card.onclick=()=>{support.value=card.dataset.aporte;};
     }
-    support.onchange = place.onchange = update;
-    update();
+    let version;
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      if(send.disabled)return;
+      send.disabled=true;
+      status.textContent='Enviando propuesta…';
+      try{
+        const result=await post({...Object.fromEntries(new FormData(form)),accion:'contacto',asunto:'Patrocinio 42',version});
+        if(!result.received)throw new Error('Sin confirmación de recepción.');
+        status.textContent='Propuesta recibida. Guarda tu referencia: '+result.received;
+        form.reset();
+        send.textContent='Propuesta recibida';
+      }catch(err){
+        status.textContent='No se pudo confirmar la recepción. '+err.message+' Puedes escribirnos por correo.';
+        send.disabled=false;
+      }
+    };
+    post({accion:'estado',programa:'42'}).then(data=>{
+      if(!data.version)throw new Error();
+      version=data.version;
+      send.disabled=false;
+    }).catch(()=>{status.textContent='El formulario no está disponible. Escríbenos por correo.';});
     return;
   }
   const list = document.querySelector('#fechas42');
