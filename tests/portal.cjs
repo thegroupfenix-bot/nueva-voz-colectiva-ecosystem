@@ -224,6 +224,13 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await call('revisar42',deal);
  await call('revisar42',deal,409);
  assert.equal((await call('alianzas42',{programa:'42'})).requests[0].state,deal.estado);
+ const webStory={programa:'42',web42:'si',titulo:'Voces',tipo:'Noticias',detalle:'Historia',fuente:'https://example.org/',publicar:'1',datos:JSON.stringify({programs:['42'],zones:['M76834'],assets:[]})};
+ await call('cmsGuardar',{...webStory,fuente:'javascript:void(0)'},422);
+ const story=await call('cmsGuardar',webStory);
+ assert.equal((await call('voces42',{municipio:'76834'})).items.length,1);
+ assert.equal((await call('voces42',{municipio:'76113'})).items.length,0);
+ await call('cmsGuardar',{...webStory,post:story.post,revision:'1',publicar:'0'});
+ assert.equal((await call('voces42')).items.length,0);
  const privateEvent={programa:'42',titulo:'Encuentro temporal',fecha,zona:'Colombia/76/76834',categoria:'Actividad',modalidad:'Presencial',cupo:'10'};
  await call('crear',privateEvent);
  const event42=(await call('alianzas42',{programa:'42'})).dates[0];
@@ -424,7 +431,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v11-vallecaucania')));
+ assert(cacheState.names.some(n=>n.endsWith('v12-voces')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
