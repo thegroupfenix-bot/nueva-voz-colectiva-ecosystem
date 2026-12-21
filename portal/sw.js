@@ -1,5 +1,5 @@
 /* Public static content only. Bump VERSION when changing the offline shell. */
-const VERSION = 'v7-agenda42';
+const VERSION = 'v8-marcas42';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nvc-public-' + ROOT.pathname + '-';
 const CACHE = PREFIX + VERSION;

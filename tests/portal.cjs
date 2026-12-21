@@ -208,9 +208,37 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    await page.locator('.programas').getByText(label,{exact:true}).click();
    const direction=page.locator('[data-space="'+code+'"] [data-view="Dirección"]');
    await direction.getByText(/Rol · Superadministrador/).waitFor();
-   assert.equal(await direction.locator('.atajos button').count(),6);
+   assert.equal(await direction.locator('.atajos button').count(),code==='42'?7:6);
    assert((await call('gestion',{programa:code})).roles.some(r=>r.id===one && r.role==='Superadministrador'));
  }
+ const lead42={asunto:'Patrocinio 42',nombre:'Empresa de prueba',mensaje:'Muestra',correo:'sponsor@example.org',municipio:'76834',formato:'Degustación',version,adulto:'si',consentimiento:'si'};
+ await call('contacto',{...lead42,consentimiento:'no'},422);
+ const ref42=(await call('contacto',lead42,201)).received;
+ await call('alianzas42',{programa:'nvc'},403);
+ const deal={programa:'42',ref:ref42,revision:'0',estado:'En conversación',detalle:'Pendiente'};
+ await call('revisar42',deal);
+ await call('revisar42',deal,409);
+ assert.equal((await call('alianzas42',{programa:'42'})).requests[0].state,deal.estado);
+ const privateEvent={programa:'42',titulo:'Encuentro temporal',fecha,zona:'Colombia/76/76834',categoria:'Actividad',modalidad:'Presencial',cupo:'10'};
+ await call('crear',privateEvent);
+ const event42=(await call('alianzas42',{programa:'42'})).dates[0];
+ for(const visible of ['si','no']){
+   await call('visibilidad42',{programa:'42',evento:String(event42.id),visible});
+   assert.equal((await call('agenda42')).events.length,visible==='si'?1:0);
+ }
+ await call('revisar42',{...deal,revision:'1',evento:String(event42.id),estado:'Acuerdo confirmado'});
+ assert.equal((await call('alianzas42',{programa:'42'})).requests[0].event,event42.id);
+ const demo=await page.context().browser().newPage();
+ await demo.goto(url+'somos42/patrocinadores.html');
+ await demo.locator('[data-aporte="Movilidad"]').click();
+ const proposal=demo.locator('#propuesta');
+ await proposal.locator('[name=nombre]').fill('Prueba de movilidad');
+ await proposal.locator('[name=correo]').fill('demo@example.org');
+ await proposal.locator('textarea').fill('Vehículos de apoyo');
+ for(const control of await proposal.locator('input[type=checkbox]').all())await control.check();
+ await proposal.locator('button').click();
+ await proposal.getByText(/Propuesta recibida. Guarda/).waitFor();
+ await demo.close();
  const upload=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},multipart:{accion:'cmsArchivo',programa:'nvc',derechos:'si',nombre:'prueba.png',archivo:{name:'prueba.png',mimeType:'image/png',buffer:fs.readFileSync('portal/assets/icons/icon-192x192.png')}}});
  assert(upload.ok(),await upload.text());
  assert.equal((await call('cmsBiblioteca')).items.length,1);
@@ -267,6 +295,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await page.locator('#programConsent').check();
  await page.getByText('Confirmar participación',{exact:true}).click();
  await page.locator('[data-key="Misiones"]').waitFor();
+ await call('alianzas42',{programa:'42'},403);
  const open42={programa:'42',fecha,zona:'Colombia/76/76834',categoria:'Actividad',modalidad:'Presencial',cupo:'20',hora:'12:30'};
  await call('crear',{...open42,titulo:'Prueba privada'});
  await call('crear',{...open42,titulo:'Prueba pública',agenda:'si'});
@@ -369,7 +398,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert.equal(db.prepare("SELECT accepted FROM decisions WHERE subject=? AND purpose='promociones'").get(two).accepted,1);
  assert.equal(db.prepare("SELECT accepted FROM decisions WHERE subject=? AND purpose='promociones'").get(one).accepted,0);
  assert.equal(db.prepare('SELECT count(*) n FROM users').get().n,2);
- assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n,1);
+ assert.equal(db.prepare('SELECT count(*) n FROM contacts').get().n,3);
  assert.equal((await call('sesion')).active,true);
  await page.locator('.nvc-account summary').click();
  await page.locator('.nvc-account button').click();
@@ -390,7 +419,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v7-agenda42')));
+ assert(cacheState.names.some(n=>n.endsWith('v8-marcas42')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));

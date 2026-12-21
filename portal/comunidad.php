@@ -44,6 +44,10 @@ $zones=[''];
 foreach (array_keys($path) as $i) $zones[]=implode('/',array_slice($path,0,$i+1));
 $role=$user['role'];
 $global=in_array($role,['Superadministrador','Administrador institucional'],true);
+if (in_array($action,['alianzas42','revisar42','visibilidad42'],true)) {
+    if (!$member || !$global || $brand!=='42') fail('Sin permiso.',403);
+    require __DIR__.'/alianzas42.php';
+}
 $scope=$global?'':$user['scope'];
 $manage=$global || ($scope!=='' && in_array($role,['Coordinador departamental','Coordinador municipal','Coordinador comunitario','Gestor de actividades'],true));
 if (in_array($action,['guardarTalentos','buscarTalentos','agregarSaber'],true)){
