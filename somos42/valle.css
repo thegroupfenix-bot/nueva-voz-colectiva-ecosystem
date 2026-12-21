@@ -214,7 +214,7 @@ section.regional42{margin:44px auto}
 .territorios42{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:16px}
 .territorio42{overflow:hidden;border-radius:18px;background:#f4f8f7;box-shadow:0 7px 24px #005F9E15}
 .territorio42[hidden]{display:none}
-.territorio42 img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:0}
+.territorio42 img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:0}
 .territorio42 div{padding:16px}
 .territorio42 h3{margin:0;color:#005F9E}
 .territorio42 p{margin:8px 0}
@@ -244,3 +244,10 @@ section.regional42{margin:44px auto}
 .voces42 #contar42{margin:0 10px 10px 0}
 .s42 .pueblos42 article[data-city] img{align-self:start}
 .voces42 #agendaLocal{display:inline-block;padding:10px 0}
+
+.fotoVoces{float:left;margin:0 24px 12px 0;width:32%;font-size:14px;color:#2A7550}
+.fotoVoces img{display:block;width:100%;aspect-ratio:3/2;height:auto;object-fit:cover;border-radius:16px;margin-bottom:6px}
+#nuevas42 section{display:flow-root;overflow-wrap:anywhere}
+.invita42{display:block;padding:14px 0;border-top:1px solid #005F9E33}
+#anteriores42{font:inherit;cursor:pointer;color:#005F9E;padding:10px 18px;border:1px solid;border-radius:28px;background:white}
+@media(max-width:650px){.fotoVoces{float:none;display:block;width:100%;margin:0 0 12px}}
