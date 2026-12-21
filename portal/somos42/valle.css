@@ -148,3 +148,28 @@ section.regional42{margin:44px auto}
  .s42.s42 :is(.festival42,.sponsor42):before{background:linear-gradient(transparent,#005F9E 0 calc(100% - 43vw),transparent)}
  .s42 .agenda42 .s42-action{white-space:normal}
 }
+
+.s42 .marca42{padding:clamp(28px,5vw,74px);border-radius:30px;background:linear-gradient(90deg,#005F9EF5,transparent 72%),url(valle/activacion.webp) center/cover;color:white}
+.marca42 span{font-weight:700;letter-spacing:.12em}
+.s42 .marca42 h1{color:white;max-width:11ch;font-size:clamp(42px,5vw,76px);line-height:1.02;letter-spacing:-.045em;margin:24px 0}
+.s42 .marca42 p{color:white;max-width:36ch;line-height:1.5}
+.s42 .marca42 a{background:white;color:#005F9E;margin-top:14px;white-space:normal}
+.patrocinadores42 .aportes42 a{background:#005F9E;color:white;padding-bottom:26px}
+.patrocinadores42 .aportes42 a:nth-child(even){background:#2A7550}
+.patrocinadores42 .aportes42 strong{font-size:22px}
+.recorrido42,.campos42{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.recorrido42{align-items:center;margin:42px 0}
+.s42 .recorrido42 img{width:100%;border-radius:24px}
+.s42 .recorrido42 h2{margin:0}
+#propuesta{border-top:6px solid #C89A2A;scroll-margin-top:110px}
+#propuesta label{display:grid;min-width:0}
+#propuesta :is(input:not([type=checkbox]),textarea,select){font:inherit;font-weight:400;border:1px solid #005F9E;border-radius:12px;padding:12px;background:white;width:100%;min-width:0;color:#232323}
+#propuesta .acepta42{display:flex;align-items:baseline;gap:10px;font-weight:400}
+.acepta42 input{flex:none;accent-color:#2A7550}
+#propuesta button{border:0;cursor:pointer;white-space:normal}
+#propuesta [role=status]{font-weight:bold;color:#005F9E}
+@media(max-width:760px){
+ .recorrido42,.campos42{grid-template-columns:1fr;gap:4px}
+ .s42 .marca42{background:linear-gradient(0deg,#005F9E 0 calc(100% - 46vw),transparent calc(100% - 20vw)),url(valle/activacion.webp) right top/auto 54vw no-repeat #005F9E;padding:46vw 20px 30px}
+ .s42 .marca42 h1{font-size:clamp(32px,9vw,48px)}
+}

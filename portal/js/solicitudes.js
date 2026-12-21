@@ -798,9 +798,62 @@
       window.concursos?.({...tools,view});
       window.renderMetas({...tools,view,home,missions});
       if(p.global){
+        if(is42) {
+          const desk=view('Patrocinios');
+          full('h3','Eventos y patrocinios');
+          full('p','Crea jornadas municipales en Gestión. Aquí puedes publicarlas o retirarlas de la web. Los datos de las empresas son internos.');
+          const board=full('div');
+          const town=code=>catalog['76'].municipios[code]||'Todo el Valle';
+          async function loadDesk(){
+            const {dates,requests}=await api('alianzas42');
+            board.replaceChildren();
+            const eventName=e=>[e.day,town(e.town),e.title].join(' · ');
+            el('h4','Agenda municipal',board);
+            if(!dates.length)el('p','Sin jornadas municipales.',board);
+            for(const e of dates){
+              const row=el('div','',board);
+              el('p',eventName(e)+(e.release?' · Publicación desde '+e.release:''),row);
+              const toggle=button(e.visible?'Retirar de la agenda':'Publicar en la agenda',async()=>{
+                if(!e.visible && !confirm('¿Mostrar título, fecha, hora y municipio en la web pública?'))return;
+                await api('visibilidad42',{evento:e.id,visible:e.visible?'no':'si'});
+                await loadDesk();
+              });
+              row.append(toggle);
+            }
+            el('h4','Propuestas recibidas · '+requests.length,board);
+            for(const r of requests){
+              const item=el('details','',board);
+              el('summary',[r.name,r.format,town(r.town),r.state].join(' · '),item);
+              el('p',r.email+' · '+r.created+' UTC · '+r.ref,item);
+              el('p',r.message,item);
+              const field=(name,tag='select')=>{
+                const label=el('label',name,item);
+                label.style.display='block';
+                const control=el(tag,'',label);
+                control.style.cssText='display:block;width:100%;min-width:0;padding:10px;font:inherit';
+                return control;
+              };
+              const stage=field('Estado');
+              for(const s of ['Recibida','En conversación','Propuesta enviada','Acuerdo confirmado','Cerrada'])stage.add(new Option(s,s));
+              stage.value=r.state;
+              const event=field('Evento');
+              event.add(new Option('Por definir',''));
+              for(const e of dates)event.add(new Option(eventName(e),e.id));
+              event.value=r.event||'';
+              const note=field('Seguimiento interno','textarea');
+              note.maxLength=600;note.value=r.note;
+              item.append(button('Guardar seguimiento',async()=>{
+                await api('revisar42',{ref:r.ref,revision:r.revision,estado:stage.value,evento:event.value,detalle:note.value});
+                await loadDesk();
+                status.textContent='Seguimiento guardado.';
+              }));
+            }
+          }
+          desk.insertBefore(button('Consultar eventos y propuestas',loadDesk),board);
+        }
         const root=view('Dirección');
         const actions=full('div');actions.className='atajos';
-        for(const name of ['Contenidos','Gestión','Gestionar metas','Concursos','Premios','Calendario']){
+        for(const name of ['Contenidos','Gestión','Patrocinios','Gestionar metas','Concursos','Premios','Calendario']){
           if(views.has(name))actions.append(button(name,()=>openView(name)));
         }
         full('p','Rol · '+p.role+' · Programa activo · '+brands[program]+'. Cambia de programa en el encabezado. Los activos son participantes con horas verificadas. El período filtra la fecha de jornada y la fecha de vinculación.');

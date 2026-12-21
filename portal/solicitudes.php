@@ -115,9 +115,21 @@ try {
         $message=field('mensaje',2000,$action==='alta');
         if ($action==='contacto') {
             limitRequests('contact:'.$email,4);
-            $topic=choice('asunto',['Consulta general','Prensa','Cooperación','Programas']);
+            $topic=choice('asunto',['Consulta general','Prensa','Cooperación','Programas','Patrocinio 42']);
+            if ($topic==='Patrocinio 42') {
+                require __DIR__.'/alianzas42.php';
+                $town=field('municipio',5);
+                if ($town!=='valle' && !isset(json_decode(file_get_contents(__DIR__.'/valle.json'),true)[$town])) fail('Revisa el municipio.');
+                $format=choice('formato',['Degustación','Movilidad','Experiencia de marca','Difusión','Logística','Otro']);
+                $db->beginTransaction();
+            }
             $id=bin2hex(random_bytes(10));
             queryDb('INSERT INTO contacts(id,email,name,topic,message,policy) VALUES(?,?,?,?,?,?)',[$id,$email,$name,$topic,$message,$version]);
+            if ($topic==='Patrocinio 42') {
+                queryDb('INSERT INTO sponsors42(ref,town,format) VALUES(?,?,?)',[$id,$town,$format]);
+                $db->commit();
+                $message="$format · $town\n$message";
+            }
             $sent=sendMessage($to,"Consulta $id: $topic\n$name <$email>\n$message","contacto");
             queryDb('UPDATE contacts SET notified=? WHERE id=?',[(int)$sent,$id]);
             respond(['received'=>$id,'notified'=>$sent],201);
