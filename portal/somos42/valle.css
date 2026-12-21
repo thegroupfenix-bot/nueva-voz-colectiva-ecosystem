@@ -186,3 +186,19 @@ section.regional42{margin:44px auto}
  .s42 .tiles a[data-city] span{font-size:14px;padding-bottom:12px}
 }
 .s42 .marca42 .dossier42{background:#005F9E;color:white}.s42 .marca42 .dossier42:hover{background:white;color:#005F9E}
+
+.pueblos42{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));margin:24px 0 40px}
+.s42 .pueblos42 article{width:100%;height:100%;background:white;box-shadow:0 9px 32px #005F9E13;overflow:hidden;border-radius:20px}
+.pueblos42 img{width:100%;height:auto;display:block}
+.pueblos42 div{padding:16px}
+.s42 .pueblos42 h3{font-size:21px;line-height:1.1;margin:0 0 7px;color:#005F9E}
+.s42 .pueblos42 a{display:flex;align-items:center;min-height:44px;font-size:16px;font-weight:600;color:#005F9E;text-underline-offset:4px}
+.s42 .pueblos42 a:last-child{color:#2A7550}
+#agenda{scroll-margin-top:92px}
+#fechas42 button{background:#005F9E;color:white;border:none;padding:12px;border-radius:12px;font:inherit;cursor:pointer}
+@media(max-width:560px){
+ .s42 .pueblos42 article:not([hidden]){display:grid;grid-template-columns:36% 1fr}
+ .pueblos42 img{height:100%;object-fit:cover}
+ .pueblos42 div{padding:12px}
+ .s42 .pueblos42 h3{font-size:19px}
+}

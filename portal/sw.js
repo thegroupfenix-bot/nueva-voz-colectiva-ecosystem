@@ -1,5 +1,5 @@
 /* Public static content only. Bump VERSION when changing the offline shell. */
-const VERSION = 'v9-valle42';
+const VERSION = 'v10-agenda-local';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nvc-public-' + ROOT.pathname + '-';
 const CACHE = PREFIX + VERSION;
