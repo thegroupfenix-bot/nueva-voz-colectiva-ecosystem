@@ -52,7 +52,7 @@ section.regional42{margin:44px auto}
 .s42 .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));margin:24px auto 44px}
 .s42 .tiles :is(a,section){display:block;position:relative;background:white;color:#232323;border:0;box-shadow:0 9px 32px #005F9E13;overflow:hidden;font-size:16px}
 .s42 .tiles a[hidden]{display:none}
-.s42 .tiles :is(a,section):before{display:block;content:"";height:156px;margin:-22px -22px 18px;background:var(--art,url('rio.webp')) center/cover}
+.s42 .tiles :is(a,section):before{display:block;content:"";aspect-ratio:1.5;margin:-22px -22px 18px;background:url('escenas.png') var(--x) var(--y)/405% 405% no-repeat}
 .s42 .tiles a:not([data-city]):after{content:"↗";position:absolute;right:14px;top:12px;padding:6px 12px;border-radius:50%;font-weight:700;background:white;color:#005F9E}
 .s42 .tiles strong{font-size:1.33rem;letter-spacing:-.026em;line-height:1.18}
 .s42 .tiles small{color:#2A7550;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
@@ -86,4 +86,34 @@ section.regional42{margin:44px auto}
  .s42 .tiles a:hover,.s42-action:hover{transform:translateY(-4px)}
  .s42 .cover42 h1,.s42-banner>div{animation:rise42 .45s ease-out}
  @keyframes rise42{from{opacity:0;transform:translateY(10px)}}
+}
+
+.escena0{--x:0.20%;--y:0.20%}
+.escena1{--x:33.40%;--y:0.20%}
+.escena2{--x:66.60%;--y:0.20%}
+.escena3{--x:99.80%;--y:0.20%}
+.escena4{--x:0.20%;--y:33.40%}
+.escena5{--x:33.40%;--y:33.40%}
+.escena6{--x:66.60%;--y:33.40%}
+.escena7{--x:99.80%;--y:33.40%}
+.escena8{--x:0.20%;--y:66.60%}
+.escena9{--x:33.40%;--y:66.60%}
+.escena10{--x:66.60%;--y:66.60%}
+.escena11{--x:99.80%;--y:66.60%}
+.escena12{--x:0.20%;--y:99.80%}
+.escena13{--x:33.40%;--y:99.80%}
+.escena14{--x:66.60%;--y:99.80%}
+.escena15{--x:99.80%;--y:99.80%}
+.s42 .tiles a[data-city]:before{display:none}
+.s42 .tiles a[data-city]{border-left:4px solid #2A7550;background:linear-gradient(125deg,white 60%,#005F9E12)}
+.s42 .tiles :is(a,section)[class^=escena]{overflow:hidden;border-radius:24px;box-shadow:0 12px 32px #005F9E17}
+.s42 .tiles a[class^=escena]:after{background:#ffffffea;backdrop-filter:blur(8px)}
+.s42 .tiles a:focus-visible{outline:3px solid #005F9E;outline-offset:4px}
+
+.s42.s42 .cover42[class*=escena]{background-image:linear-gradient(118deg,#005F9E,#2A7550)}
+.cover42[class*=escena]:after{content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);width:62%;aspect-ratio:1.5;background:url('escenas.png') var(--x) var(--y)/405% 405%;z-index:-2;mask-image:linear-gradient(90deg,transparent,#000 44%)}
+@media(max-width:760px){
+ .s42 .cover42[class*=escena]{padding-bottom:46%}
+ .cover42[class*=escena]:after{width:100%;top:auto;bottom:0;transform:none;mask-image:linear-gradient(transparent,#000 45%)}
+ .s42.s42 .cover42[class*=escena]:before{background:linear-gradient(#005F9E 18%,#005F9E00 85%)}
 }

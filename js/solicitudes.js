@@ -84,7 +84,7 @@
   }
   function talentForm(options,record){
     const box=full('details');
-    el('summary','Banco de Talentos Comunitarios · opcional',box);
+    el('summary','Formación, oficios y experiencia (opcional)',box);
     el('p','Saberes autodeclarados, sin acreditación. Puedes agregar varios. No incluyas datos sensibles, documentos ni datos de contacto.',box);
     function field(label,type='input'){
       const group=el('label',label,box);
@@ -116,13 +116,9 @@
     const experience=field('Experiencia opcional');
     experience.maxLength=120;
     experience.value=record?.experience||'';
-    const share=field('Autorizo a la Dirección de este programa a consultar mi identificador, municipio, saberes y experiencia solo para proyectos sociales. Sin uso político, comercial ni cesión. Puedo retirar el permiso aquí.');
-    share.type='checkbox';share.className='chk';share.checked=!!record?.shared;
-    share.parentNode.className='check-row';
-    share.parentNode.prepend(share);
     function paint(){
       results.replaceChildren();
-      if(!list.length)share.checked=false;
+
       list.forEach(({kind,label},i)=>{
         const row=el('li',kind+' · '+label+' ',results);
         const remove=el('button','Quitar',row);remove.type='button';remove.className='btn btn-secondary';
@@ -137,7 +133,7 @@
       other.value='';paint();
     };
     paint();
-    return ()=>({saberes:JSON.stringify(list),experiencia:experience.value,banco:share.checked?'si':''});
+    return ()=>({saberes:JSON.stringify(list),experiencia:experience.value});
   }
   let annex,skillCatalog;
   function commercial(panelData){
@@ -547,7 +543,7 @@
     window.volunteerUI.profile(tools);
     if(p.member){
       const talent=talentForm(p.skillOptions,p.talent);
-      button('Guardar mis saberes y permisos',()=>act('guardarTalentos',talent()));
+      button('Actualizar mi información',()=>act('guardarTalentos',talent()));
     }
     container=home;
     if (!p.member) {
@@ -832,26 +828,7 @@
           download.download='direccion-'+program+'.csv';download.hidden=false;
         });
         root.insertBefore(report,show);
-        full('h3','Banco de Talentos Comunitarios');
-        full('p','Consulta de saberes autodeclarados solo para proyectos sociales del programa activo. Se muestran hasta 50 coincidencias autorizadas.');
-        const dep=input('talDep','Departamento','select',[],false);
-        dep.add(new Option('Todos',''));
-        for(const [code,item] of Object.entries(catalog))dep.add(new Option(item.nombre,code));
-        dep.add(new Option('Exterior','Exterior'));
-        const cityFilter=input('talCiudad','Municipio','select',[],false);
-        dep.onchange=()=>{
-          cityFilter.replaceChildren(new Option('Todos',''));
-          for(const [code,label] of Object.entries(catalog[dep.value]?.municipios||{}))cityFilter.add(new Option(label,code));
-        };
-        dep.onchange();
-        const term=input('talTerm','Competencia','search',[],false);
-        const found=full('div');
-        button('Buscar talentos',async()=>{
-          found.replaceChildren();
-          const data=await api('buscarTalentos',{departamento:dep.value,ciudad:cityFilter.value,competencia:term.value});
-          if(!data.results.length)el('p','No hay perfiles autorizados para esta búsqueda.',found);
-          for(const row of data.results)el('p',[row.id,row.city,JSON.parse(row.skills).map(s=>s.kind+' · '+s.label).join(', '),row.experience].join(' · '),found);
-        });
+        full('h3','Opciones de formación y oficios');
         const typeSkill=input('tipoSaber','Ampliar catálogo','select',Object.keys(p.skillOptions),false);
         const labelSkill=input('nuevoSaber','Nueva opción del programa','text',[],false);
         button('Agregar al catálogo',()=>act('agregarSaber',{categoria:typeSkill.value,saber:labelSkill.value}));

@@ -27,10 +27,7 @@ function saveSkills($id,$brand,$version){
         if(!isset($options[$kind])||(!in_array($label,$options[$kind],true)&&($row['other']??false)!==true))fail('Elige una opción del catálogo u Otro.');
         $clean[]=['kind'=>$kind,'label'=>$label,'other'=>!in_array($label,$options[$kind],true)];
     }
-    $share=field('banco',2,true);
-    if(!in_array($share,['','si'],true)||($share && !$clean)) fail('Añade un saber antes de autorizar su consulta.');
     $experience=field('experiencia',120,true);
     if(!$clean)$experience='';
-    queryDb('INSERT OR REPLACE INTO talents(user,brand,skills,experience,shared,policy) VALUES(?,?,?,?,?,?)',[$id,$brand,json_encode($clean),$experience,(int)(bool)$share,$version]);
-    queryDb('INSERT INTO decisions(subject,purpose,accepted,policy) VALUES(?,?,?,?)',[$id,'talentos-v1-'.$brand,(int)(bool)$share,$version]);
+    queryDb('INSERT OR REPLACE INTO talents(user,brand,skills,experience,shared,policy) VALUES(?,?,?,?,?,?)',[$id,$brand,json_encode($clean),$experience,0,$version]);
 }
