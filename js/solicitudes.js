@@ -220,14 +220,28 @@
     address.autocomplete='email';address.value=saved;
     if(contact){
       input('asunto','Asunto','select',['Consulta general','Prensa','Cooperación','Programas']);
-      input('mensaje','Mensaje','textarea');
+      const message=input('mensaje','Mensaje','textarea');
+      const params=new URLSearchParams(location.search);
+      const topic=params.get('tema'), town=params.get('municipio')||'';
+      if(topic==='diseno'||topic==='historia'){
+        const label=topic==='diseno'?'Viste tu Valle · Diseño municipal':'SOMOS 42 · Historia local';
+        message.placeholder=label;
+        const context=full('p',label+(/^[\p{L} .-]{1,60}$/u.test(town)?' · '+town:''));
+        message.parentNode.before(context);
+        message.dataset.context=context.textContent;
+        message.maxLength=1999-context.textContent.length;
+      }
     }
     if(!login) consent();
     button(contact?'Enviar mensaje':login?'Recibir código de acceso':soy42?'Quiero ser SOY 42':'Quiero ser voluntario').disabled=!ready;
     if (!ready) status.textContent = 'Servicio pendiente de habilitación. No se enviarán datos.';
     step = async values => {
       if (!ready) return;
-      if (contact) return receipt(await api('contacto',values));
+      if (contact) {
+        const prefix=form.elements.mensaje.dataset.context;
+        if(prefix) values.mensaje=prefix+'\n'+values.mensaje;
+        return receipt(await api('contacto',values));
+      }
       const answer=await api('codigo',login?{...values,modo:'ingreso'}:values);
       if (!(login?answer.requested:answer.sent)) throw new Error('Envío sin confirmar.');
       email = values.correo;
