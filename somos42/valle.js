@@ -32,7 +32,7 @@
      card.hidden=!n.includes(normalize(text.value))||!n.startsWith(letter.value);
      if(!card.hidden) count++;
    }
-   output.value=count===1?'1 municipio':count+' municipios';
+   output.value=!count?'Sin coincidencias. Prueba otro nombre o pulsa Limpiar.':count===1?'1 municipio':count+' municipios';
  }
  form.hidden=false;
  form.oninput=update;

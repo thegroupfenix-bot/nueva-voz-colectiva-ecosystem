@@ -1,6 +1,8 @@
 (() => {
   const place = document.querySelector('#lugar42');
   const support = document.querySelector('#aporte42');
+  const requested=new URLSearchParams(location.search).get('municipio');
+  if (/^76[0-9]{3}$/.test(requested) && [...place.options].some(o=>o.value===requested)) place.value=requested;
   if (support) {
     const form=document.querySelector('#propuesta');
     const send=form.querySelector('button');
@@ -54,8 +56,38 @@
     }
     if (!list.childElementCount) list.textContent = 'No hay eventos públicos programados para esta selección.';
   }
-  fetch('solicitudes.php',{method:'POST',headers:{'X-NVC':'1'},body:new URLSearchParams({accion:'agenda42',programa:'42'})})
-    .then(r=>{if(!r.ok) throw Error();return r.json();})
-    .then(({events})=>{place.onchange=()=>render(events);render(events);})
-    .catch(()=>{list.textContent='No pudimos consultar la agenda. Actualiza la página para volver a intentarlo.';});
+  const community=document.querySelector('#comunidadLocal');
+  const sponsor=document.querySelector('.feature42');
+  let schedule;
+  function update(){
+    const query=place.value?'?municipio='+place.value:'';
+    const url=new URL(location.href);
+    url.search=query;
+    history.replaceState(null,'',url);
+    community.href='somos42/unete.html'+query+'#voluntariado/42/Valle%20del%20Cauca';
+    community.textContent=place.value?'Mi comunidad en '+towns.get(place.value)+' ↗':'Mi comunidad ↗';
+    sponsor.href='somos42/patrocinadores.html'+query;
+    if(schedule)render(schedule);
+  }
+  place.onchange=update;
+  update();
+  async function load(){
+    list.textContent='Consultando la agenda…';
+    try{
+      const response=await fetch('solicitudes.php',{method:'POST',headers:{'X-NVC':'1'},body:new URLSearchParams({accion:'agenda42',programa:'42'})});
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(!Array.isArray(data.events))throw Error();
+      schedule=data.events;
+      render(schedule);
+    }catch{
+      list.textContent='No pudimos consultar la agenda. ';
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.textContent='Volver a intentar';
+      retry.onclick=load;
+      list.append(retry);
+    }
+  }
+  load();
 })();
