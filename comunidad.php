@@ -142,6 +142,11 @@ if ($action==='inscribir') {
         queryDb('INSERT INTO activities(brand,title,day,scope,kind) VALUES(?,?,?,?,?)',[$brand,field('titulo'),$day,$zone,choice('categoria',['Actividad','Formación','Aporte','Coordinación'])]);
         $target=$db->lastInsertId();
         queryDb('INSERT INTO schedules VALUES(?,?,?,?)',[$target,$time,$lead,$release]);
+        if ($brand==='42' && field('agenda',2,true)==='si') {
+            if (!preg_match('~^Colombia/76/(76[0-9]{3})$~D',$zone,$parts) || !isset(json_decode(file_get_contents(__DIR__.'/valle.json'),true)[$parts[1]])) fail('Selecciona un municipio del Valle.');
+            $db->exec('CREATE TABLE IF NOT EXISTS agenda42_public(activity INTEGER PRIMARY KEY REFERENCES activities(id) ON DELETE CASCADE)');
+            queryDb('INSERT INTO agenda42_public VALUES(?)',[$target]);
+        }
         if ($brand==='42' && field('mapa',2,true)==='si') {
             $coords=json_decode(file_get_contents(__DIR__.'/valle.json'),true);
             if (!preg_match('~^Colombia/76/(76[0-9]{3})$~D',$zone,$parts) || !isset($coords[$parts[1]])) fail('Selecciona un municipio del Valle.');
