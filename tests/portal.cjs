@@ -121,7 +121,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
   await page.check('#adulto');await page.check('#consentimiento');
   if(email==='soy@example.invalid'){
     await page.check('#soy42');
-    await page.getByText('Banco de Talentos Comunitarios · opcional',{exact:true}).click();
+    await page.getByText('Formación, oficios y experiencia (opcional)',{exact:true}).click();
     await page.getByLabel('Tipo de perfil',{exact:true}).selectOption('Técnico');
     await page.getByLabel('Buscar en el catálogo').fill('Logística');
     await page.getByText('Agregar saber',{exact:true}).click();
@@ -168,10 +168,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await join();
  const talentData={version,saberes:JSON.stringify([{kind:'Técnico',label:'Logística'}])};
  await call('guardarTalentos',talentData);
- assert.equal((await call('buscarTalentos',{version})).results.length,0);
- await call('guardarTalentos',{...talentData,banco:'si'});
- assert.equal((await call('buscarTalentos',{version,ciudad:'76834',competencia:'Logística'})).results.length,1);
- await call('guardarTalentos',talentData);
+ await call('buscarTalentos',{version},403);
  await call('agregarSaber',{version,categoria:'Técnico',saber:'Telar'});
  assert((await call('panel')).skillOptions['Técnico'].includes('Telar'));
  db.exec('DELETE FROM limits');
@@ -386,7 +383,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v5-somos42')));
+ assert(cacheState.names.some(n=>n.endsWith('v6-escenas')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
@@ -418,10 +415,10 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  await page.locator('.valle-mapa button[value="76001"]').click();
  assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),0);
  await tab('Mi perfil');
- await page.getByText('Banco de Talentos Comunitarios · opcional',{exact:true}).click();
+ await page.getByText('Formación, oficios y experiencia (opcional)',{exact:true}).click();
  await page.getByLabel('Experiencia opcional').fill('Taller comunitario');
  const saved=page.waitForResponse(r=>r.request().postData()?.includes('accion=guardarTalentos'));
- await page.getByText('Guardar mis saberes y permisos',{exact:true}).click();
+ await page.getByText('Actualizar mi información',{exact:true}).click();
  assert((await saved).ok());
  assert.equal((await call('panel',{programa:'42'})).talent.experience,'Taller comunitario');
  assert(!soyPanel.skillOptions['Técnico'].includes('Telar'));

@@ -62,12 +62,8 @@ if (in_array($action,['guardarTalentos','buscarTalentos','agregarSaber'],true)){
         queryDb('INSERT INTO skill_options VALUES(?,?,?)',[$brand,$kind,$label]);
         respond(['ok'=>true]);
     }
-    $city=field('ciudad',80,true);
-    $skill=field('competencia',90,true);
-    $dep=field('departamento',30,true);
-    $rows=queryDb("SELECT u.id,json_extract(u.profile,'$.municipio') city,t.skills,t.experience FROM talents t JOIN users u ON u.id=t.user JOIN memberships m ON m.user=u.id AND m.brand=t.brand WHERE t.brand=? AND t.shared=1 AND t.policy=? AND u.policy=? AND (?='' OR json_extract(u.profile,'$.departamento')=?) AND (?='' OR json_extract(u.profile,'$.municipio')=?) AND (?='' OR EXISTS(SELECT 1 FROM json_each(t.skills) s WHERE instr(lower(json_extract(s.value,'$.label')),lower(?))>0)) ORDER BY u.id LIMIT 50",[$brand,$version,$version,$dep,$dep,$city,$city,$skill,$skill])->fetchAll();
-    queryDb('INSERT INTO audit(actor,action,target) VALUES(?,?,?)',[$id,'consulta-talentos',$brand]);
-    respond(['results'=>$rows]);
+    fail('Consulta no disponible.',403);
+
 }
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
 $db->exec("CREATE TABLE IF NOT EXISTS schedules(activity INTEGER PRIMARY KEY REFERENCES activities ON DELETE CASCADE,starts TEXT,lead TEXT,release TEXT)");
