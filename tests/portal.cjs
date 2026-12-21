@@ -431,7 +431,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v12-voces')));
+ assert(cacheState.names.some(n=>n.endsWith('v13-redaccion')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
