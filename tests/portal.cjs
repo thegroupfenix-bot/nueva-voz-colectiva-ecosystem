@@ -71,7 +71,11 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    return !fs.existsSync(path.join(root,file)) || (hash&&ids[file]&&!ids[file].includes(hash));
  });
  console.log({pages:pages.length,links:anchors.length,bad:bad.slice(0,8),issues:issues.filter(i=>i[1]||i[2]||i[3]),errors});assert.equal(bad.length,0);
- await page.goto(url+'contacto.html');
+ await page.goto(url+'somos42/viste-tu-valle.html');
+ await page.fill('#filtraTerritorio42','tulua');
+ assert.equal(await page.locator('.territorio42:visible').count(),1);
+ await page.locator('#idea-76834 a').first().click();
+ await page.getByText('Viste tu Valle · Diseño municipal · Tuluá',{exact:true}).waitFor();
  await page.click('#nvc-burger-btn'); await page.locator('#nvc-drawer a').first().waitFor({state:'visible'});
  await page.click('#nvc-drawer-close');
  const fill=async fields=>{for(const [key,value] of Object.entries(fields))await page.fill('#'+key,value)};
@@ -163,6 +167,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const response=await page.request.post(url+'solicitudes.php',{headers:{'X-NVC':'1'},form:{programa:'nvc',accion,...data}});
    const result=await response.json();assert.equal(response.status(),expected,JSON.stringify(result));return result;
  }
+ assert.equal(db.prepare('SELECT message FROM contacts LIMIT 1').get().message,'Viste tu Valle · Diseño municipal · Tuluá\nConsulta sintética');
  const version=(await call('estado')).version;
  const join=()=>call('autorizar',{version,acepto:'si'});
  await join();
@@ -419,7 +424,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v10-agenda-local')));
+ assert(cacheState.names.some(n=>n.endsWith('v11-vallecaucania')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));

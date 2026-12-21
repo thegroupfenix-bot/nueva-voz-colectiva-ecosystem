@@ -65,7 +65,7 @@ section.regional42{margin:44px auto}
 #busca42 button,.menu42{width:auto;cursor:pointer;background:#005F9E;color:white}
 #busca42 output{padding:12px;color:#2A7550;font-weight:600}
 .menu42{display:none}
-@media(max-width:1190px){
+@media(max-width:1330px){
  .menu42{display:block}
  .s42 header nav{display:none;order:4;width:100%;gap:8px}
  .s42 header nav.open{display:grid;grid-template-columns:1fr 1fr}
@@ -221,3 +221,16 @@ section.regional42{margin:44px auto}
 .territorio42 a{color:#2A7550;font-weight:700}
 #filtraTerritorio42{display:block;width:min(100%,440px);font:inherit;padding:12px;border-radius:12px;border:1px solid #005F9E;margin:8px 0}
 @media(max-width:740px){.vestir-inicio42{grid-template-columns:1fr}.vestir-inicio42 img{height:180px;mask-image:linear-gradient(0deg,#000,transparent)}}
+
+.s42 .red42{width:100%;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;color:#005F9E;font-weight:700}
+.s42 .red42 a{color:#2A7550}
+.s42 .bocetos42{margin:28px auto;max-width:900px}
+.bocetos42 img{width:100%;display:block;border-radius:22px}
+.bocetos42 figcaption{margin-top:10px}
+.s42 .territorio42{width:100%;margin:0}
+.s42 .territorio42 a{display:inline-block;padding:9px 0}
+.s42 .pueblos42 summary{cursor:pointer;color:#005F9E;padding:10px 0}
+.s42 .pueblos42 article:target,.territorio42:target{outline:3px solid #C89A2A;scroll-margin-top:100px}
+.s42 .pueblos42 article img{max-height:195px;object-fit:cover}
+.s42 .vestir-inicio42 img{height:auto;align-self:center;mask-image:none}
+@media(max-width:560px){.s42 .pueblos42 article img{align-self:start;height:auto;aspect-ratio:3/4}}
