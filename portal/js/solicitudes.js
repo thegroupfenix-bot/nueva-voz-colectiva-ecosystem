@@ -582,6 +582,8 @@
       const next=p.events.filter(a=>a.day>=today && a.joined).sort((a,b)=>a.day.localeCompare(b.day))[0];
       full('h4',next?'Tu próxima actividad':'Explora tu agenda');
       full('p',next?next.day+' · '+next.title:'Consulta las jornadas y oportunidades de formación de tu comunidad.');
+      full('h4','Hay un lugar para ti');
+      full('p','¿Es tu primera vez? Elige una actividad, conoce a otras personas y sigue en contacto por invitación. También puedes proponer una mejora para tu comunidad.');
       const jump=full('div');
       jump.className='atajos';
       const quick=(name,title)=>{
@@ -590,6 +592,13 @@
         jump.append(b);
       };
       quick('Calendario','Calendario');
+      quick('Mi red comunitaria','Conocer personas');
+      jump.append(button('Proponer una idea',()=>{
+        openView('Mi comunidad');
+        const type=form.querySelector('#aporte');
+        type.value='Propuesta';
+        form.querySelector('#tema').focus();
+      }));
       quick('Mi carné','Mi carné');
       const pending=Object.keys(p.notifications).length;
       quick('Notificaciones',pending===1?'1 aviso':pending+' avisos');

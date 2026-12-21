@@ -88,6 +88,8 @@ window.centro=({p,view,api,program,catalog,el})=>{
     const title=field(editor,'Título'),kind=field(editor,'Tipo','select'),body=field(editor,'Texto','textarea',5000);
     const tags=field(editor,'Etiquetas','text',160);
     box(editor,'small','La etiqueta exacta mapa-publico autoriza mostrar el texto en el mapa municipal. No incluyas datos privados.');
+    const web=program==='42'?field(editor,'Autorizar la publicación del título y texto en Voces del Valle, web pública. Solo noticias verificadas, sin datos personales.','checkbox'):null;
+    const source=web?field(editor,'Fuente pública (https)','url',500):null;
     const brands=box(editor);
     const zoneSearch=field(editor,'Buscar destino por nombre o código','search');
     const options=field(editor,'Destinos disponibles','select');options.multiple=true;options.size=6;
@@ -164,6 +166,7 @@ window.centro=({p,view,api,program,catalog,el})=>{
     lib.ontoggle=()=>{if(lib.open)library().catch(e=>status.textContent=e.message);};
     const message=notice(editor);
     function edit(row,copy){
+      if(web){web.checked=!copy&&!!row.source;source.value=row.source||'';}
       post=copy?'':row.id;revision=row.revision||'';
       title.value=row.title;body.value=row.body;tags.value=row.tags;kind.value=row.kind;
       for(const b of brands.querySelectorAll('input'))b.checked=row.dest.some(d=>d.brand===b.value);
@@ -178,7 +181,7 @@ window.centro=({p,view,api,program,catalog,el})=>{
       const programs=Array.from(brands.querySelectorAll('input:checked'),n=>n.value);
       if(!title.value.trim()||!body.value.trim()||!programs.length||!selected.size)throw Error('Faltan título, texto, programa o destino.');
       const datos=JSON.stringify({programs,zones:[...selected],assets:[...files.keys()]});
-      const data=await api('cmsGuardar',{post,revision,titulo:title.value,tipo:kind.value,detalle:body.value,etiquetas:tags.value,publicar:live,datos});
+      const data=await api('cmsGuardar',{web42:web?.checked?'si':'no',fuente:source?.value.trim()||'',post,revision,titulo:title.value,tipo:kind.value,detalle:body.value,etiquetas:tags.value,publicar:live,datos});
       post=data.post;revision=Number(revision)+1;
       editor.firstChild.textContent='Editar #'+post;
       message.textContent=live==='1'?'Publicado. Actualiza Noticias con Buscar.':'Borrador guardado.';

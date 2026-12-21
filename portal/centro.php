@@ -96,6 +96,7 @@ if ($action==='cmsOrganizar') {
     if (!queryDb('UPDATE cms_media SET folder=?,tags=? WHERE id=?',[field('carpeta',80,true),field('etiquetas',160,true),$asset])->rowCount()) fail('Recurso no encontrado.',404);
     $log($asset);$db->commit();respond(['ok'=>true]);
 }
+$db->exec("CREATE TABLE IF NOT EXISTS voces42(post INTEGER PRIMARY KEY REFERENCES cms_posts(id) ON DELETE CASCADE,source TEXT NOT NULL)");
 if ($action==='cmsGuardar'){
     $payload=json_decode(field('datos',26000),true);
     if (!is_array($payload)) fail('Datos incompletos.');
@@ -128,6 +129,14 @@ if ($action==='cmsGuardar'){
         }
     }
     if (count($pairs)!==count($payload['programs'])) fail('SOMOS 42 requiere destinos del Valle del Cauca.');
+    $public42=field('web42',2,true)==='si';
+    if ($public42) {
+        $source=field('fuente',500);
+        if ($brand!=='42' || $payload['programs']!==['42'] || field('tipo')!=='Noticias'
+            || array_filter($payload['zones'],fn($z)=>!preg_match('/^M76[0-9]{3}$/D',$z))
+            || !filter_var($source,FILTER_VALIDATE_URL) || parse_url($source,PHP_URL_SCHEME)!=='https' || parse_url($source,PHP_URL_USER)!==null)
+            fail('Elige Noticias, solo SOMOS 42, municipios del Valle y una fuente https válida.');
+    }
     $post=field('post',16,true);
     $values=[field('titulo',120),choice('tipo',$kinds),field('detalle',5000),field('etiquetas',160,true),(int)choice('publicar',['0','1'])];
     $db->beginTransaction();
@@ -142,6 +151,8 @@ if ($action==='cmsGuardar'){
     foreach ($pairs as $program=>$zonesForBrand) foreach ($zonesForBrand as $zone=>$flag) queryDb('INSERT INTO cms_dest VALUES(?,?,?)',[$post,$program,$zone]);
     foreach ($payload['assets'] as $asset)
         if (!queryDb('INSERT INTO cms_links SELECT ?,id FROM cms_media WHERE id=?',[$post,$asset])->rowCount()) fail('Recurso inexistente.');
+    queryDb('DELETE FROM voces42 WHERE post=?',[$post]);
+    if ($public42) queryDb('INSERT INTO voces42 VALUES(?,?)',[$post,$source]);
     $log($post);$db->commit();respond(['ok'=>true,'post'=>$post]);
 }
 if (!in_array($action,['cmsNoticias','cmsBiblioteca','cmsLista'],true)) fail('Acción no válida.');
@@ -156,6 +167,7 @@ $filter=$admin?'1=1':$visible;
 $rows=queryDb("SELECT p.* FROM cms_posts p WHERE $filter AND (title LIKE ? OR kind LIKE ? OR tags LIKE ?) ORDER BY updated DESC,id DESC LIMIT 21 OFFSET ?",[...($admin?[]:[$brand,...$audience]),$term,$term,$term,$offset])->fetchAll();
 foreach($rows as &$row){
     $row['assets']=queryDb('SELECT id,name,mime FROM cms_media m JOIN cms_links l ON l.asset=m.id WHERE post=?',[$row['id']])->fetchAll();
+    if ($admin) $row['source']=queryDb('SELECT source FROM voces42 WHERE post=?',[$row['id']])->fetchColumn();
     if ($admin) $row['dest']=queryDb('SELECT brand,zone FROM cms_dest WHERE post=?',[$row['id']])->fetchAll();
 }
 respond(['items'=>$rows,'programs'=>$programs,'kinds'=>$kinds]);
