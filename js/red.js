@@ -25,7 +25,9 @@ window.red=({p,view,el,api,openView})=>{
   async function render(){
     const {links,teams}=await api('red');
     box.replaceChildren();
-    el('h4','Conecta por invitación',box);
+    el('h4','De un encuentro puede nacer una amistad',box);
+    el('p','Puedes empezar en una jornada o en un equipo. Si ambos quieren seguir en contacto, intercambien una invitación. No necesitas compartir tu teléfono.',box);
+    action(box,'Explorar mi comunidad',()=>{openView('Mi comunidad');return '';});
     el('p','Comparte un código de un solo uso en privado. Caduca en 15 minutos. Antes de aceptar, compara la referencia por otro canal. Tu nombre y tu ubicación no se comparten.',box);
     const code=el('output','',box);
     action(box,'Generar nuevo código',async()=>{

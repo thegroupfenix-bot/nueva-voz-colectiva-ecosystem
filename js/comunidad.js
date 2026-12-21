@@ -6,9 +6,9 @@ window.renderCommunity = function({items,networks,full,button,input,el,act,p,ver
     link.id='muro-css';link.rel='stylesheet';link.href='css/muro.css';
   }
   const composer=el('article','',wall);
-  el('h4','¿Qué quieres compartir?',composer);
+  el('h4','Te escuchamos. ¿Qué cambiarías en tu comunidad?',composer);
   const activity=button('Consultar actividades',()=>openView('Actividades'));
-  const guide=full('p','No incluyas nombres, datos sensibles ni direcciones. Un moderador revisará tu aporte.');
+  const guide=full('p','No incluyas nombres, datos sensibles ni direcciones. Cuenta qué hace falta, a quién ayudaría y cómo podrías participar. El equipo revisará tu aporte antes de compartirlo.');
   const type=input('aporte','Tipo de aporte','select',['Propuesta','Publicación','Equipo']);
   const network=input('red','Red comunitaria','select',networks);
 
