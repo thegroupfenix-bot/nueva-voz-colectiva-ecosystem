@@ -234,3 +234,13 @@ section.regional42{margin:44px auto}
 .s42 .pueblos42 article img{max-height:195px;object-fit:cover}
 .s42 .vestir-inicio42 img{height:auto;align-self:center;mask-image:none}
 @media(max-width:560px){.s42 .pueblos42 article img{align-self:start;height:auto;aspect-ratio:3/4}}
+
+.voces42 :is(#archivo42,#nuevas42) section{padding:24px 0;border-top:1px solid #005F9E33;scroll-margin-top:90px}
+.voces42 .agenda42 h3{line-height:1.22;font-size:clamp(22px,3vw,30px);margin:8px 0}
+.voces42 h3 a{color:#005F9E;text-decoration:none}
+.voces42 h3 a:hover{text-decoration:underline}
+.voces42 small{color:#2A7550;font-weight:700}
+.voces42 #nuevas42 p{white-space:pre-line}
+.voces42 #contar42{margin:0 10px 10px 0}
+.s42 .pueblos42 article[data-city] img{align-self:start}
+.voces42 #agendaLocal{display:inline-block;padding:10px 0}

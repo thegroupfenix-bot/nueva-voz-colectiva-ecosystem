@@ -77,6 +77,17 @@ try {
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
     if ($action==='conectaLista') limitRequests('chat-ip:'.$_SERVER['REMOTE_ADDR'],900);
     elseif ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
+    if ($action==='voces42') {
+        $town=field('municipio',5,true);
+        if ($town && !preg_match('/^76[0-9]{3}$/D',$town)) fail('Municipio no válido.');
+        if (!queryDb("SELECT 1 FROM sqlite_master WHERE name='voces42' AND type='table'")->fetchColumn()) respond(['items'=>[]]);
+        $filter=$town?' AND d.zone=?':'';
+        $rows=queryDb("SELECT p.title,p.body,datetime(p.updated,'-5 hours') AS published,v.source,group_concat(substr(d.zone,2)) AS towns
+            FROM voces42 v JOIN cms_posts p ON v.post=p.id JOIN cms_dest d ON d.post=p.id
+            WHERE p.live=1 AND p.kind='Noticias' AND d.brand='42' AND d.zone GLOB 'M76[0-9][0-9][0-9]' $filter
+            GROUP BY p.id ORDER BY p.updated DESC,p.id DESC LIMIT 30",$town?['M'.$town]:[])->fetchAll(PDO::FETCH_ASSOC);
+        respond(['items'=>$rows]);
+    }
     if ($action==='consultar') require __DIR__.'/credenciales.php';
     session_save_path($dir);
     session_name('nvc');
