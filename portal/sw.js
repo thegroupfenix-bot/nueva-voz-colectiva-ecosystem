@@ -1,10 +1,10 @@
 /* Public static content only. Bump VERSION when changing the offline shell. */
-const VERSION = 'v12-voces';
+const VERSION = 'v13-redaccion';
 const ROOT = new URL(self.registration.scope);
 const PREFIX = 'nvc-public-' + ROOT.pathname + '-';
 const CACHE = PREFIX + VERSION;
 const offlineURL = new URL('offline.html', ROOT).href;
-const shell = ['offline.html','somos42/index.html','somos42/valle/buga-movil.webp','somos42/valle.css?v=12','assets/logo/SOMOS42_ARTE_OFICIAL.png','css/tokens.css','css/base.css','assets/logo/nvc-logo-oficial.png'];
+const shell = ['offline.html','somos42/index.html','somos42/valle/buga-movil.webp','somos42/valle.css?v=13','assets/logo/SOMOS42_ARTE_OFICIAL.png','css/tokens.css','css/base.css','assets/logo/nvc-logo-oficial.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(shell.map(p => new URL(p,ROOT).href))));
 });
