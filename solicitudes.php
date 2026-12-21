@@ -71,7 +71,8 @@ try {
     require __DIR__.'/talentos.php';
     if ($action==='estado') respond(['version'=>$version,'anexo'=>$commercialHash,'skills'=>skillOptions(field('programa',3,true)==='42'?'42':'nvc')]);
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
-    if ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
+    if ($action==='conectaLista') limitRequests('chat-ip:'.$_SERVER['REMOTE_ADDR'],900);
+    elseif ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
     if ($action==='consultar') require __DIR__.'/credenciales.php';
     session_save_path($dir);
     session_name('nvc');

@@ -25,7 +25,7 @@ window.valleMap=({p,view,el,catalog,api,openView})=>{
     if(p.profile.departamento==='76' && p.profile.municipio===pick.value){
       for(const item of local)el('p',item.kind+' · '+item.title,result);
       const links=el('div','',result);links.className='atajos';
-      for(const name of ['Mi comunidad','Noticias','Concursos','Misiones']){
+      for(const name of ['SOY 42 Conecta','Mi comunidad','Noticias','Concursos','Misiones']){
         const shortcut=el('button',name,links);
         shortcut.type='button';shortcut.className='btn btn-secondary';
         shortcut.onclick=()=>openView(name);

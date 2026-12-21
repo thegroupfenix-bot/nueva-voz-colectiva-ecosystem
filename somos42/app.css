@@ -1,0 +1,7 @@
+#app42 .nvc-app-actions,.s42 .nvc-app-options{display:flex;gap:10px;flex-wrap:wrap}
+#app42 button,.s42 .nvc-app-dialog .btn{border:1px solid currentColor;color:#005F9E;background:white;border-radius:26px;font:600 15px/1.3 'Work Sans',sans-serif;padding:12px 18px;cursor:pointer;white-space:normal}
+#app42 button[hidden],.s42 .nvc-app-dialog [hidden]{display:none}
+.s42 .nvc-app-dialog{margin:auto;padding:26px;border:0;border-radius:20px;width:min(92vw,480px);max-height:85dvh;overflow:auto;color:#232323}
+.s42 .nvc-app-dialog::backdrop{background:#005F9E88}
+.s42 .nvc-app-dialog input{padding:12px;width:100%;margin:10px 0;font:inherit}
+.s42 .nvc-app-dialog label{display:block;margin-top:16px}
