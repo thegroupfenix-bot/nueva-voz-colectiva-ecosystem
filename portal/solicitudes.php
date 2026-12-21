@@ -69,6 +69,10 @@ try {
         fail('Servicio temporalmente no disponible.',503);
     require __DIR__.'/permisos.php';
     require __DIR__.'/talentos.php';
+    if ($action==='agenda42') {
+        if (!queryDb("SELECT 1 FROM sqlite_master WHERE type='table' AND name='agenda42_public'")->fetchColumn()) respond(['events'=>[]]);
+        respond(['events'=>queryDb("SELECT substr(a.scope,13) AS code,a.title,a.day,s.starts FROM agenda42_public p JOIN activities a ON a.id=p.activity JOIN schedules s ON s.activity=a.id WHERE a.brand='42' AND a.day>=date('now','-5 hours') AND coalesce(s.release,'')<=date('now','-5 hours') ORDER BY a.day,s.starts,a.title")->fetchAll(PDO::FETCH_ASSOC)]);
+    }
     if ($action==='estado') respond(['version'=>$version,'anexo'=>$commercialHash,'skills'=>skillOptions(field('programa',3,true)==='42'?'42':'nvc')]);
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
     if ($action==='conectaLista') limitRequests('chat-ip:'.$_SERVER['REMOTE_ADDR'],900);
