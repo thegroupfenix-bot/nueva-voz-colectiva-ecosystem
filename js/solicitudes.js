@@ -707,12 +707,13 @@
         const category=input('categoria','Categoría','select',['Actividad','Formación','Aporte','Coordinación']);
         const zone=input('zona','Ámbito territorial', 'text',[],false);
         zone.value=p.scope;
-        let publish;
+        let publish, publicAgenda;
         if(is42){
           const place=input('mapTown','Municipio de la jornada','select',[],false);
           place.add(new Option('Usar ámbito indicado',''));
           for(const [code,name] of Object.entries(catalog['76'].municipios)) place.add(new Option(name,code));
           place.onchange=()=>{zone.value=place.value?'Colombia/76/'+place.value:p.scope;};
+          publicAgenda=input('agendaAbierta','Publicar título, fecha, hora y municipio en la web abierta de SOMOS 42. No incluyas datos personales.','checkbox',[],false);
           publish=input('publicarMapa','Mostrar título y fecha en el mapa de SOMOS 42','checkbox',[],false);
         }
         const mode=input('modalidad','Modalidad','select',['Presencial','Virtual','Mixta']);
@@ -734,7 +735,7 @@
         for(const key of ['educativo','territorial','cooperacion','investigacion'])
           extra.imagen.add(new Option(key,'proyecto-'+key+'-v2.webp'));
         full('p','Cada formación es un módulo. Usa el mismo nombre de ruta para agrupar módulos. Si agregas una lectura o evaluación, se exigirá completarla antes de validar horas.');
-        button('Crear jornada',()=>{if(capacity.reportValidity()) return act('crear',{mapa:publish?.checked?'si':'no',...Object.fromEntries(Object.entries(extra).map(([k,v])=>[k,v.value])),modalidad:mode.value,cupo:capacity.value,material:lesson.value,titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value});});
+        button('Crear jornada',()=>{if(capacity.reportValidity()) return act('crear',{agenda:publicAgenda?.checked?'si':'no',mapa:publish?.checked?'si':'no',...Object.fromEntries(Object.entries(extra).map(([k,v])=>[k,v.value])),modalidad:mode.value,cupo:capacity.value,material:lesson.value,titulo:title.value,fecha:date.value,categoria:category.value,zona:zone.value});});
         if (p.global) {
           const kind=input('clase','Distinción','select',['Medalla','Nivel','Reconocimiento']);
           const metric=input('metrica','Criterio','select',['Horas','Jornadas','Formación','Aporte','Coordinación']);
