@@ -94,7 +94,9 @@ section.regional42{margin:44px auto}
 .escena3{--x:99.80%;--y:0.20%}
 .escena4{--x:0.20%;--y:33.40%}
 .escena5{--x:33.40%;--y:33.40%}
-.escena6{--x:66.60%;--y:33.40%}
+.s42 .tiles section.escena-gesto:before{display:none}
+.s42 .autoabrazo{aspect-ratio:1.5;margin:-22px -22px 18px;background:linear-gradient(135deg,#005F9E0D,#2A755012);position:relative}
+.s42 .autoabrazo img{position:absolute;inset:9% 0;margin:auto;width:100%;height:82%;object-fit:contain;border-radius:0}
 .escena7{--x:99.80%;--y:33.40%}
 .escena8{--x:0.20%;--y:66.60%}
 .escena9{--x:33.40%;--y:66.60%}
