@@ -6,8 +6,10 @@
 (function(){
 
   const appRoot = new URL('../', document.currentScript.src);
-  const appURL = 'https://corporacionnuevavozcolectiva.org/';
-  const shareText = 'Conoce Nueva Voz Colectiva y sus programas de ciudadanía, liderazgo y desarrollo territorial.';
+  const regional = location.pathname.startsWith(new URL('somos42/',appRoot).pathname);
+  const appName = regional?'SOMOS 42':'Nueva Voz Colectiva';
+  const appURL = regional?new URL('somos42/',appRoot).href:'https://corporacionnuevavozcolectiva.org/';
+  const shareText = regional?'Descubre SOMOS 42 y participa en tu comunidad del Valle del Cauca.':'Conoce Nueva Voz Colectiva y sus programas de ciudadanía, liderazgo y desarrollo territorial.';
   let installPrompt, installed = false, waitingWorker, updateRequested = false;
   const standalone = window.matchMedia('(display-mode: standalone)');
   const isInstalled = () => installed || standalone.matches || navigator.standalone === true;
@@ -17,7 +19,7 @@
   standalone.addEventListener('change', syncAppButtons);
 
   function appActions(){
-    return `<div class="nvc-app-actions" aria-label="Aplicación Nueva Voz Colectiva">
+    return `<div class="nvc-app-actions" aria-label="Aplicación ${appName}">
       <button type="button" class="btn btn-secondary btn-sm" data-app-install>Instalar app</button>
       <button type="button" class="btn btn-secondary btn-sm" data-app-share>Compartir app</button>
       <button type="button" class="btn btn-secondary btn-sm" data-app-update hidden>Actualizar app</button>
@@ -31,7 +33,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'nvc-app-dialog';
     dialog.setAttribute('aria-labelledby','nvc-app-title');
-    dialog.innerHTML = `<h2 id="nvc-app-title">Nueva Voz Colectiva</h2>
+    dialog.innerHTML = `<h2 id="nvc-app-title">${appName}</h2>
       <p data-app-help></p>
       <div class="nvc-app-options">
         <button type="button" class="btn btn-primary" data-app-native>Compartir con otras aplicaciones</button>
@@ -52,13 +54,13 @@
       dialog.querySelector('[data-app-help]').textContent = installation
         ? (ios ? 'En iPhone o iPad, abre este sitio en Safari. Pulsa Compartir y elige Añadir a pantalla de inicio. Confirma con Añadir.'
           : 'Abre el menú de tu navegador y busca Instalar app o Añadir a pantalla de inicio. Si no aparece, puedes seguir usando el sitio desde el navegador.')
-        : 'Comparte el portal institucional de Nueva Voz Colectiva.';
+        : 'Comparte el portal de '+appName+'.';
       status.textContent = '';
       dialog.showModal();
     }
     async function share(){
       if(typeof navigator.share !== 'function'){ openHelp(false); return; }
-      try { await navigator.share({title:'Nueva Voz Colectiva',text:shareText,url:appURL}); }
+      try { await navigator.share({title:appName,text:shareText,url:appURL}); }
       catch(error){
         if(error.name !== 'AbortError'){
           if(!dialog.open) openHelp(false);
@@ -351,6 +353,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', function(){
+    const slot=document.getElementById('app42');
+    if(regional && slot) {
+      slot.innerHTML=appActions();
+      const style=document.createElement('link');
+      style.rel='stylesheet';style.href=new URL('somos42/app.css',appRoot).href;
+      document.head.appendChild(style);
+    }
     renderHeader();
     renderFooter();
     renderBreadcrumb();

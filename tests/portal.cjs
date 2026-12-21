@@ -66,7 +66,8 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  const bad=anchors.filter(([f,l])=>{
    let [file,hash]=l.split('#');if(!file||file.endsWith('/'))file+='index.html';
    file=file.split('?')[0];
-   if(file==='somos42/unete.html' && /^voluntariado\/42\/(Inicio|Calendario|Concursos|Academia|Mi comunidad|Valle del Cauca)$/.test(decodeURIComponent(hash)))return !ids[file]?.includes('voluntariado');
+   if(file==='participa.html' && /^voluntariado\/nvc\/(Mi comunidad|Academia|Calendario)$/.test(decodeURIComponent(hash)))return !ids[file]?.includes('voluntariado');
+   if(file==='somos42/unete.html' && /^voluntariado\/42\/(Inicio|Calendario|Concursos|Academia|Mi comunidad|SOY 42 Conecta|Valle del Cauca)$/.test(decodeURIComponent(hash)))return !ids[file]?.includes('voluntariado');
    return !fs.existsSync(path.join(root,file)) || (hash&&ids[file]&&!ids[file].includes(hash));
  });
  console.log({pages:pages.length,links:anchors.length,bad:bad.slice(0,8),issues:issues.filter(i=>i[1]||i[2]||i[3]),errors});assert.equal(bad.length,0);
@@ -385,7 +386,7 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
    const entries=await Promise.all(names.map(async name=>(await (await caches.open(name)).keys()).map(r=>r.url)));
    return {names,urls:entries.flat()};
  });
- assert(cacheState.names.some(n=>n.endsWith('v4-comunidad')));
+ assert(cacheState.names.some(n=>n.endsWith('v5-somos42')));
  assert(!cacheState.urls.some(u=>/participa[.]html|contacto[.]html|solicitudes[.]php/.test(u)));
  assert(mail.some(m=>m.includes('voluntarios@corporacionnuevavozcolectiva.org')));
  assert(mail.some(m=>m.includes('Reply-To: info@corporacionnuevavozcolectiva.org')));
@@ -400,12 +401,19 @@ const smtp=net.createServer({key:fs.readFileSync(key),cert:fs.readFileSync(cert)
  assert.deepEqual(db.prepare('SELECT brand FROM memberships WHERE user=?').all(soy).map(r=>r.brand),['42']);
  assert.equal(await page.locator('#solicitudes').getAttribute('data-space'),'42');
  await page.setViewportSize({width:1440,height:900});
+ await tab('SOY 42 Conecta');
+ const room=page.locator('.conecta42');
+ await room.getByText(/Aún no hay mensajes/).waitFor();
+ await room.locator('textarea').fill('Proyecto de biblioteca vecinal');
+ await room.locator('input[type=checkbox]').check();
+ await room.getByText('Enviar mensaje',{exact:true}).click();
+ await room.getByText('Proyecto de biblioteca vecinal',{exact:true}).waitFor();
  const soyPanel=await call('panel',{programa:'42'});
  assert.equal(JSON.parse(soyPanel.talent.skills).length,2);
  assert.equal(soyPanel.talent.shared,0);
  await tab('Valle del Cauca');
  await page.locator('.valle-mapa button[value="76834"]').click();
- assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),4);
+ assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),5);
  assert.equal(Object.keys((await call('mapa',{programa:'42'})).summary).length,0);
  await page.locator('.valle-mapa button[value="76001"]').click();
  assert.equal(await page.locator('[data-view="Valle del Cauca"] .atajos button').count(),0);
