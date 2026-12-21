@@ -794,6 +794,10 @@
       window.renderCommunity({items,networks,full,button,input,el,act,p,version,go,api,pending:feed.pending,openView});
       window.centro({...tools,view});
       window.red({...tools,view});
+      if(is42){
+        window.guia42?.(home);
+        window.conecta?.({...tools,view});
+      }
       window.concursos?.({...tools,view});
       window.renderMetas({...tools,view,home,missions});
       if(p.global){

@@ -72,6 +72,7 @@ if (in_array($action,['guardarTalentos','buscarTalentos','agregarSaber'],true)){
 $allowed=fn($zone)=>$global || ($manage && str_starts_with($zone.'/',$scope.'/'));
 $db->exec("CREATE TABLE IF NOT EXISTS schedules(activity INTEGER PRIMARY KEY REFERENCES activities ON DELETE CASCADE,starts TEXT,lead TEXT,release TEXT)");
 if ($member) {
+    if ($brand==='42' && str_starts_with($action,'conecta')) require __DIR__.'/conecta.php';
     if ($action==='direccion') require __DIR__.'/direccion.php';
     if (str_starts_with($action,'cms')) require __DIR__.'/centro.php';
     if (str_starts_with($action,'red')) require __DIR__.'/red.php';

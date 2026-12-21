@@ -3,9 +3,9 @@
 .s42 *,.s42-banner *{box-sizing:border-box}
 .s42 a{color:#005F9E;text-underline-offset:4px}
 .s42 header,.s42 footer,.s42 article,.s42-banner{width:min(92%,1200px);margin:auto}
-.s42 header,.s42 nav,.s42 footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:16px 0}
+.s42 header,.s42 header nav,.s42 footer{display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:16px 0}
 .s42 header{justify-content:space-between}
-.s42 nav a,.s42 footer a{font-weight:600}
+.s42 header nav a,.s42 footer a{font-weight:600}
 .s42-banner{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;gap:5%;padding:clamp(24px,4vw,70px) 0}
 .s42-banner>img{width:100%;height:100%;min-height:320px;max-height:545px;object-fit:cover;border-radius:24px}
 .s42-banner h2,.s42 h1{color:#005F9E;letter-spacing:-.04em;font:800 clamp(2rem,4vw,4rem)/1.04 'Work Sans',sans-serif;margin:15px 0}
@@ -22,4 +22,68 @@
 .s42 #voluntariado .invita{background:#005F9E}
 .s42 #voluntariado .invita span{color:white}
 .s42 #voluntariado{--azul:#005F9E;--verde:#2A7550;--oro:#C89A2A}
-@media(max-width:780px){.s42-banner{grid-template-columns:1fr;gap:18px}.s42-banner>img{height:225px;min-height:0}.s42 header img{width:110px}.s42 nav{gap:12px;font-size:16px}.s42 header{gap:0}.s42 .s42-action{font-size:16px}}
+@media(max-width:780px){.s42-banner{grid-template-columns:1fr;gap:18px}.s42-banner>img{height:225px;min-height:0}.s42 header img{width:110px}.s42 header nav{gap:12px;font-size:16px}.s42 header{gap:0}.s42 .s42-action{font-size:16px}}
+
+/* Portadas y navegación de la marca regional */
+.s42{background:linear-gradient(158deg,#fff 18%,#005f9e0e 54%,#2a755014);min-height:100vh}
+.s42>header{padding:10px 0;gap:10px}
+.s42>header img{display:block;width:126px}
+.s42 header nav a{text-decoration:none;font-size:16px;padding:10px 0;border-bottom:3px solid transparent}
+.s42 header nav a:is(:hover,[aria-current]){border-color:#C89A2A}
+.menu42{display:none}
+.s42 article{border:0;padding-top:8px}
+.s42 article h2{font-size:clamp(26px,3vw,42px);letter-spacing:-.04em;line-height:1.12;margin:44px 0 22px}
+.s42-banner,.cover42{position:relative;isolation:isolate;overflow:hidden;background:#005F9E;color:white;display:block;padding:clamp(30px,5vw,74px);border-radius:32px}
+.s42-banner>img,.cover42:before,.s42-banner:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;border-radius:0;max-height:none}
+.cover42:before,.s42-banner:before{content:"";z-index:-1;background:linear-gradient(95deg,#005F9E 0%,#005F9EE8 32%,#2A755011 95%)}
+.cover42{background:url('camino.webp') center 44%/cover;margin:0 0 26px}
+.s42:is(.nosotros42,.comercio42,.eventos42,.cultura42) .cover42{background-image:url('rio.webp')}
+.s42:is(.eventos42,.escuela42,.comercio42,.municipios42) .cover42:before{background:linear-gradient(93deg,#2A7550,#2A7550EB 42%,#005F9E22)}
+.s42:is(.cultura42,.concursos42) .cover42:before{background:linear-gradient(96deg,#B62F68,#B62F68F2 42%,#005F9E22)}
+.s42-banner h2,.s42 .s42-banner h1,.s42 .cover42 h1{color:white;max-width:14ch;line-height:1;letter-spacing:-.055em}
+.s42 .s42-banner h1{font-size:clamp(42px,5vw,76px)}
+.s42-banner>div>img{padding:6px 18px;width:165px;background:white;border-radius:16px;margin-bottom:10px}
+section.regional42{margin:44px auto}
+.s42 .cover42 p,.s42-banner p,.s42-banner>div>strong,.cover42 span{max-width:min(52ch,58%);color:white;line-height:1.55;font-size:18px;text-shadow:0 1px 6px #23232355}
+.s42-banner>div>strong,.cover42 span{display:inline-block;letter-spacing:.12em;font-size:13px;font-weight:700;padding:8px 15px;border:1px solid #ffffff66;border-radius:32px;background:#ffffff14}
+.s42-banner .s42-action,.s42 .s42-banner a.s42-action{background:white;color:#005F9E}
+.s42-banner a:not(.s42-action){color:white;display:inline-block;padding:14px}
+.s42-banner .s42-action.join42{background:#2A7550;color:white;border:1px solid white}
+.s42 .tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));margin:24px auto 44px}
+.s42 .tiles :is(a,section){display:block;position:relative;background:white;color:#232323;border:0;box-shadow:0 9px 32px #005F9E13;overflow:hidden;font-size:16px}
+.s42 .tiles a[hidden]{display:none}
+.s42 .tiles :is(a,section):before{display:block;content:"";height:156px;margin:-22px -22px 18px;background:var(--art,url('rio.webp')) center/cover}
+.s42 .tiles a:not([data-city]):after{content:"↗";position:absolute;right:14px;top:12px;padding:6px 12px;border-radius:50%;font-weight:700;background:white;color:#005F9E}
+.s42 .tiles strong{font-size:1.33rem;letter-spacing:-.026em;line-height:1.18}
+.s42 .tiles small{color:#2A7550;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.s42 .tiles span{color:#005F9E}
+.s42 #voluntariado .invita{background:linear-gradient(#005F9EF2 18%,#005F9EBB 60%,#2A755033),url('rio.webp') center/cover}
+#busca42:not([hidden]){display:flex;align-items:end;gap:16px;flex-wrap:wrap;background:white;padding:24px;border-radius:20px;box-shadow:0 10px 30px #005f9e11}
+#busca42 label{font-weight:600;flex:1;min-width:min(100%,150px)}
+#busca42 label:first-child{flex-grow:3}
+#busca42 :is(input,select,button),.menu42{display:block;width:100%;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid #005F9E;background:white;color:#005F9E}
+#busca42 button,.menu42{width:auto;cursor:pointer;background:#005F9E;color:white}
+#busca42 output{padding:12px;color:#2A7550;font-weight:600}
+.menu42{display:none}
+@media(max-width:1050px){
+ .menu42{display:block}
+ .s42 header nav{display:none;order:4;width:100%;gap:8px}
+ .s42 header nav.open{display:grid;grid-template-columns:1fr 1fr}
+ .s42>header img{width:100px}
+ .s42>header .join42{padding:10px 14px;margin:0;font-size:14px}
+}
+@media(max-width:740px){
+ .s42-banner,.cover42{padding:30px 22px 160px;border-radius:24px}
+ .s42 .cover42 p,.s42-banner p,.s42-banner>div>strong,.cover42 span{max-width:none}
+ .s42.s42 .cover42:before,.s42-banner:before{background:linear-gradient(180deg,#005F9E,#005F9EEB 60%,#2A755011)}
+ .s42-banner>img{height:100%}
+ .s42-banner a:not(.s42-action){padding:8px}
+ .s42-banner>div>strong,.cover42 span{font-size:11px}
+}
+@media(max-width:415px){.s42>header img{width:80px}.s42>header .join42{font-size:13px;padding:9px}.menu42{padding:9px;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){
+ .s42 .tiles a,.s42-action{transition:transform .22s}
+ .s42 .tiles a:hover,.s42-action:hover{transform:translateY(-4px)}
+ .s42 .cover42 h1,.s42-banner>div{animation:rise42 .45s ease-out}
+ @keyframes rise42{from{opacity:0;transform:translateY(10px)}}
+}
