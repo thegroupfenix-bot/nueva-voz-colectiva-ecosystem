@@ -1,0 +1,20 @@
+.s42-finano{position:sticky;top:0;z-index:80;width:100%;background:linear-gradient(110deg,#003d73,#0072b9 60%,#2a7550);color:#fff;box-shadow:0 5px 22px #003d7350;font-family:'Work Sans',sans-serif}
+.s42-finano-inner{max-width:1200px;margin:auto;padding:13px 4%;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.s42-finano-copy{display:grid;gap:1px}
+.s42-finano-kicker{font-size:.72rem;letter-spacing:.11em;text-transform:uppercase;color:#baffc1;font-weight:800}
+.s42-finano-copy strong{font-size:clamp(1.06rem,2vw,1.65rem);line-height:1.1}
+.s42-finano-copy>span:last-child{font-size:.82rem}
+.s42-finano-clock{display:flex;align-items:baseline;gap:5px;white-space:nowrap}
+.s42-finano-label{font-size:.86rem;margin-right:5px}
+.s42-finano-clock strong{font-size:clamp(1.8rem,4vw,3.2rem);font-variant-numeric:tabular-nums;line-height:1;color:#f8d96a;text-shadow:0 1px 8px #fff8}
+.s42-finano-unit{font-size:.78rem;font-weight:700;margin-right:7px}
+.s42-finano-clock[hidden]{display:none}
+.s42-launch-overlay{position:fixed;inset:0;z-index:1000;background:#001b3a9c;display:grid;place-items:center;padding:20px;font-family:'Work Sans',sans-serif}
+.s42-launch-card{position:relative;width:min(100%,540px);padding:clamp(28px,5vw,48px);border-radius:24px;background:linear-gradient(140deg,#fff 0%,#eef9ff 72%,#e5f8e5 100%);box-shadow:0 22px 70px #001b3a80;border-top:7px solid #7fe234;color:#052d56;text-align:center}
+.s42-launch-close{position:absolute;top:9px;right:12px;border:0;background:transparent;color:#052d56;font-size:2rem;line-height:1;cursor:pointer;padding:5px 10px}
+.s42-launch-kicker{color:#19754a;font-size:.78rem;letter-spacing:.13em;font-weight:800}
+.s42-launch-card h2{color:#005f9e;font-size:clamp(1.6rem,3vw,2.3rem);line-height:1.14;margin:13px 0}
+.s42-launch-card p{font-size:1.02rem;line-height:1.5;margin:0 0 23px}
+.s42 .s42-launch-link{display:inline-block;border-radius:40px;padding:13px 27px;background:#2a7550;color:#fff;text-decoration:none;font-weight:800;box-shadow:0 5px 12px #2a755055}
+.s42-launch-close:focus-visible,.s42-launch-link:focus-visible{outline:3px solid #f3bf39;outline-offset:3px}
+@media(max-width:680px){.s42-finano-inner{display:grid;gap:6px;text-align:center;padding:9px 12px}.s42-finano-copy>span:last-child{display:none}.s42-finano-clock{justify-content:center}.s42-finano-clock strong{font-size:2rem}.s42-finano-unit{font-size:.7rem;margin-right:3px}}
