@@ -34,6 +34,10 @@
       names=geo['76'].municipios;coords=positions;map();
       const params=new URLSearchParams(location.search),requested=params.get('territorio');
       if(requested && Object.hasOwn(names,requested)){town.value=requested;choose(requested);}
+      const action=params.get('accion');
+      if(requested && Object.hasOwn(names,requested) && ['ayudar','necesito','pase'].includes(action)){
+        document.querySelector(`[data-role="${action}"]`).click();
+      }
       availability.textContent='Canal activo. Elige una forma de participar.';
     }).catch(()=>{total.textContent='Sin datos';availability.textContent='El canal está temporalmente fuera de servicio. Vuelve a intentarlo más tarde.';});
   document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',()=>{
