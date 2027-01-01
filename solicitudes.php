@@ -77,6 +77,7 @@ try {
     if ($action==='sesion' && empty($_COOKIE['nvc'])) respond(['active'=>false]);
     if ($action==='conectaLista') limitRequests('chat-ip:'.$_SERVER['REMOTE_ADDR'],900);
     elseif ($action!=='sesion') limitRequests('ip:'.$_SERVER['REMOTE_ADDR'],60);
+    require __DIR__.'/pasalo42-endpoint.php';
     if ($action==='voces42') {
         $town=field('municipio',5,true);
         if ($town && !preg_match('/^76[0-9]{3}$/D',$town)) fail('Municipio no válido.');
