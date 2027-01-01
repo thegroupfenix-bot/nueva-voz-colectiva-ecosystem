@@ -32,6 +32,8 @@
     .then(([state,stats,geo,positions])=>{
       version=state.version;counts=stats.counts||{};total.textContent=String(stats.total||0);
       names=geo['76'].municipios;coords=positions;map();
+      const params=new URLSearchParams(location.search),requested=params.get('territorio');
+      if(requested && Object.hasOwn(names,requested)){town.value=requested;choose(requested);}
       availability.textContent='Canal activo. Elige una forma de participar.';
     }).catch(()=>{total.textContent='Sin datos';availability.textContent='El canal está temporalmente fuera de servicio. Vuelve a intentarlo más tarde.';});
   document.querySelectorAll('[data-role]').forEach(button=>button.addEventListener('click',()=>{
