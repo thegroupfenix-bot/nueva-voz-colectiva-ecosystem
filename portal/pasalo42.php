@@ -8,12 +8,20 @@ $db = new PDO('sqlite:'.$dir.'/voluntariado.sqlite', null, null, [PDO::ATTR_ERRM
 require __DIR__.'/esquema.php';
 $cmd = $argv[1] ?? '';
 if ($cmd === 'pendientes') {
-    $rows=$db->query("SELECT ref,role,town,kind,name,email,detail,parent_code,created FROM pasalo42 WHERE status='pendiente' ORDER BY created LIMIT 100")->fetchAll();
+    $rows=$db->query("SELECT ref,role,town,kind,name,email,detail,parent_code,created,(SELECT COUNT(*) FROM pasalo42_photos WHERE ref=pasalo42.ref) AS imagen_adjunta FROM pasalo42 WHERE status='pendiente' ORDER BY created LIMIT 100")->fetchAll();
     foreach ($rows as $row) echo json_encode($row, JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR)."\n";
     exit;
 }
+if ($cmd === 'imagen' && preg_match('/^[a-f0-9]{20}$/D',$argv[2]??'')) {
+    $st=$db->prepare('SELECT private_file FROM pasalo42_photos WHERE ref=?');
+    $st->execute([$argv[2]]);
+    $file=$st->fetchColumn();
+    if (!$file || !preg_match('/^[a-f0-9]{20}\.jpg$/D',$file)) { fwrite(STDERR,"Imagen no encontrada.\n"); exit(3); }
+    echo $dir.'/pasalo42-fotos/'.$file."\n";
+    exit;
+}
 if (!in_array($cmd,['confirmar','rechazar'],true) || !preg_match('/^[a-f0-9]{20}$/D',$argv[2]??'')) {
-    fwrite(STDERR,"Uso: php pasalo42.php pendientes | confirmar REF | rechazar REF\n"); exit(2);
+    fwrite(STDERR,"Uso: php pasalo42.php pendientes | imagen REF | confirmar REF | rechazar REF\n"); exit(2);
 }
 $db->beginTransaction();
 $st=$db->prepare('SELECT * FROM pasalo42 WHERE ref=? AND status=?');

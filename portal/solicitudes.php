@@ -45,7 +45,7 @@ try {
         || ($_POST['website']??'')!=='' || (int)($_SERVER['CONTENT_LENGTH']??0)>(match($_POST['accion']??''){
             'cmsArchivo'=>34*1024*1024,'cmsGuardar'=>160000,
             'concursoCrear','concursoPremio','concursoInscribir','concursoEntregar'=>12*1024*1024,
-            'foto','proponer'=>500000,default=>32000})) fail('Solicitud rechazada.',403);
+            'pasaloRegistrar'=>6*1024*1024,'foto','proponer'=>500000,default=>32000})) fail('Solicitud rechazada.',403);
     $privatePath=getenv('NVC_PRIVATE') ?: dirname(__DIR__).'/nvc-private';
     $dir=realpath($privatePath);
     if (!$dir || is_link($privatePath) || preg_match('~/public_html(/|$)~i',$dir)) fail('Ruta privada no disponible.',503);
